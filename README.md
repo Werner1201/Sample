@@ -69,7 +69,7 @@ Use `-App .\my-screen.blood` to supply a different screen. See [API](API.md) for
 Run the following in an existing Blood project. [Blood resolves third-party packages from Git tags](https://github.com/anomalyco/blood/blob/v0.0.26/docs/guide/packages.md). Commit the resulting `package.lock` with your project.
 
 ```sh
-blood pkg add github:Werner1201/Sample@v0.2.0
+blood pkg add github:Werner1201/Sample@v0.2.0 --name sample
 ```
 
 ```blood

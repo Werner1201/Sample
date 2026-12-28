@@ -14,7 +14,7 @@ test "import Sample from GitHub" {
     assert sample.restore([]) == 0
 }
 '@ | Set-Content main.blood -Encoding Ascii
-    blood.exe pkg add "github:Werner1201/Sample@$Revision"
+    blood.exe pkg add "github:Werner1201/Sample@$Revision" --name sample
     if ($LASTEXITCODE) { throw 'Blood could not resolve the public package' }
     blood.exe test --engine vm
     if ($LASTEXITCODE) { throw 'Consumer test failed' }

@@ -7,7 +7,7 @@ Sample targets Android apps whose screens and state are written in Blood. It bui
 From Blood 0.0.26, add the tagged package to the consumer workspace:
 
 ~~~powershell
-blood pkg add github:Werner1201/Sample@v0.2.0
+blood pkg add github:Werner1201/Sample@v0.2.0 --name sample
 ~~~
 
 This imports the pure Blood package named sample, including the geometry helpers documented below. It does not install the Android NDK, the official Blood source tree, or the NativeActivity build script. To create an APK, use the full Sample SDK archive from the matching GitHub release and follow the root README.

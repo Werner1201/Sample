@@ -121,7 +121,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$TAG" --verify-tag --title "Sample $TAG" --notes "Experimental Android SDK for local-first Blood apps. Build from source with Blood 0.0.26. Install the pure package with \`blood pkg add github:Werner1201/Sample@$TAG\`.
+          gh release create "$TAG" --verify-tag --title "Sample $TAG" --notes "Experimental Android SDK for local-first Blood apps. Build from source with Blood 0.0.26. Install the pure package with \`blood pkg add github:Werner1201/Sample@$TAG --name sample\`.
 
           SDK experimental para apps Android com dados locais. Compile a partir dos fontes com Blood 0.0.26. O comando acima instala o pacote puro.
 

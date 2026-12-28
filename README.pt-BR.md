@@ -69,7 +69,7 @@ Use `-App .\minha-tela.blood` para compilar outra tela. Consulte a [API](API.pt-
 Execute o comando dentro de um projeto Blood existente. [O Blood resolve pacotes de terceiros por tags Git](https://github.com/anomalyco/blood/blob/v0.0.26/docs/guide/packages.md). Versione o arquivo `package.lock` gerado junto com seu projeto.
 
 ```sh
-blood pkg add github:Werner1201/Sample@v0.2.0
+blood pkg add github:Werner1201/Sample@v0.2.0 --name sample
 ```
 
 ```blood

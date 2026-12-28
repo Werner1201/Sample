@@ -7,7 +7,7 @@ O Sample é voltado a aplicativos Android cujas telas e estados são escritos em
 Com Blood 0.0.26, adicione a versão marcada ao workspace consumidor:
 
 ~~~powershell
-blood pkg add github:Werner1201/Sample@v0.2.0
+blood pkg add github:Werner1201/Sample@v0.2.0 --name sample
 ~~~
 
 Isso instala o pacote Blood puro chamado sample, incluindo as funções geométricas descritas abaixo. O comando não instala o Android NDK, o código-fonte oficial do Blood nem o script que gera APKs. Para gerar um APK, use o arquivo completo do SDK Sample da mesma release e siga o README principal.

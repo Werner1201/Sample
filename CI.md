@@ -15,7 +15,7 @@ The workflow uploads no APK, SDK archive, native library, key, or other binary. 
 A tag must match the package version. For the current package, the intended tag is v0.2.0. CI uses the tag to run a second consumer test:
 
 ~~~powershell
-blood pkg add github:Werner1201/Sample@v0.2.0
+blood pkg add github:Werner1201/Sample@v0.2.0 --name sample
 ~~~
 
 The consumer test must pass before the release job runs. The release contains English and Portuguese notes and no uploaded assets. GitHub provides its normal source archives for the tag. Those source archives do not contain the locally generated Android SDK toolchain, APK, signing key, or build output.

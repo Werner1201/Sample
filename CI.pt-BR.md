@@ -13,7 +13,7 @@ Os arquivos de trabalho são temporários no runner. O workflow não envia APKs,
 O pacote puro se chama sample. Após criar a tag v0.2.0, um consumidor poderá adicioná-lo assim:
 
 ~~~powershell
-blood pkg add github:Werner1201/Sample@v0.2.0
+blood pkg add github:Werner1201/Sample@v0.2.0 --name sample
 ~~~
 
 O gerenciador do Blood usa tags Git para dependências GitHub. A CI da versão deve criar um consumidor de teste, adicionar a dependência pela tag, resolver a revisão, compilar ou testar o consumidor e só então criar a GitHub Release com notas. O GitHub fornece os arquivos-fonte automáticos da tag. A CI não deve anexar binários à release.
