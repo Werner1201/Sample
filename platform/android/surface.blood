@@ -1,0 +1,59 @@
+namespace sample_app
+
+priv struct Session {
+    surface: ui.android.Surface<Msg>
+    state: u64
+}
+
+priv fn on(mut state: u64, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    state = update(state, msg)
+    move cmds
+}
+
+@export("blood_android_open")
+pub fn open_surface(snapshot: [u8]) -> u64 {
+    let initial = sample.restore(snapshot)
+    let session = Session {
+        surface: ui.android.Surface.new<Msg>(128u64, .Dark),
+        state: initial
+    }
+    match std.hot.try_box_new(move session) {
+        .Ok(handle) => handle
+        .Err(_) => 0u64
+    }
+}
+
+@export("blood_android_close")
+pub fn close_surface(handle: u64) -> bool {
+    std.hot.try_box_drop<Session>(handle)
+}
+
+@export("blood_android_event")
+pub fn event(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now: u64, reduce_motion: bool, text: [u8]) -> u32 {
+    let _ = reduce_motion
+    let _ = text
+    let session = match std.hot.try_box_take<Session>(handle) {
+        .Some(value) => move value
+        .None => { return 0u32 }
+    }
+    let before = session.state
+    let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now }
+    ui.android.route_with(mut session.surface.inner.window, mut session.state, ev, draw, on)
+    provide { ui.WindowHost } {
+        session.surface.frame_with(session.state, handle, draw)
+    }
+    let flags = session.surface.requests(0u32, before != session.state)
+    std.hot.box_put(handle, move session)
+    flags
+}
+
+@export("blood_android_snapshot")
+pub fn snapshot_surface(handle: u64, mut out: [u8]) -> u64 {
+    let session = match std.hot.try_box_take<Session>(handle) {
+        .Some(value) => move value
+        .None => { return 0u64 }
+    }
+    let size = sample.save(session.state, mut out)
+    std.hot.box_put(handle, move session)
+    size
+}

@@ -1,0 +1,81 @@
+namespace sample
+
+priv fn magnitude(value: i64) -> i64 {
+    if value == std.i64.MIN { return std.i64.MAX }
+    if value < 0 { return -value }
+    value
+}
+
+/// Clamp a touch to the closest point. Negative touch means the initial selection.
+pub fn selected_point(touch: i64, width: i64, count: i64) -> i64 {
+    if count <= 1 { return 0 }
+    if touch < 0 { return count - 1 }
+    position(touch, 14, width - 14, count - 1)
+}
+
+/// Geometry is in dp. Each row is a drawing operation with numeric operands.
+/// Text labels remain in Android for locale-aware formatting and text measurement.
+pub fn chart(values: [i64], width: i64, trend: bool, touch: i64) -> str {
+    if values.len() == 0 || width < 32 { return "[-1]" }
+    let count = values.len().to_i64()
+    let peak = 1i64
+    for value in values {
+        let size = magnitude(value)
+        if size > peak { peak = size }
+    }
+    if !trend {
+        let out = "[-1"
+        for i in 0i64..count {
+            let y = 9 + i * 60
+            let length = position(magnitude(values[i.to_u64()]), 0, peak, width)
+            out.push(",[0,$i,$y,$length]")
+        }
+        out.push("]")
+        return out
+    }
+    let selected = selected_point(touch, width, count)
+    let out = "[$selected"
+    let right = width - 14
+    let bottom = 176i64
+    let zero = 110i64
+    for y in [44i64, zero, bottom] {
+        out.push(",[1,14,$y,$right,$y]")
+    }
+    let previous_x = 0i64
+    let previous_y = 0i64
+    for i in 0i64..count {
+        let x = 14 + position(i, 0, count - 1, width - 28)
+        let y = bottom - position(values[i.to_u64()], -peak, peak, 132)
+        if i > 0 {
+            out.push(",[2,$previous_x,$previous_y,$x,$y]")
+        }
+        if i == selected {
+            out.push(",[1,$x,44,$x,$bottom]")
+        }
+        let radius: i64 = if i == selected { 6 } else { 3 }
+        out.push(",[3,$i,$x,$y,$radius]")
+        previous_x = x
+        previous_y = y
+    }
+    out.push("]")
+    out
+}
+
+test "select the latest month and clamp chart edges" {
+    assert selected_point(-1, 328, 6) == 5
+    assert selected_point(0, 328, 6) == 0
+    assert selected_point(135, 328, 6) == 2
+    assert selected_point(500, 328, 6) == 5
+    assert selected_point(15, 328, 1) == 0
+}
+
+test "bars use a common baseline" {
+    assert chart([25i64, 100], 200, false, -1) == "[-1,[0,0,9,50],[0,1,69,200]]"
+    assert chart([0i64], 100, false, -1) == "[-1,[0,0,9,0]]"
+    assert chart([], 100, true, -1) == "[-1]"
+}
+
+test "line preserves zero and negative samples" {
+    assert chart([-100i64, 100], 128, true, -1) == "[1,[1,14,44,114,44],[1,14,110,114,110],[1,14,176,114,176],[3,0,14,176,3],[2,14,176,114,44],[1,114,44,114,176],[3,1,114,44,6]]"
+    assert chart([0i64], 128, true, -1) == "[0,[1,14,44,114,44],[1,14,110,114,110],[1,14,176,114,176],[1,14,44,14,176],[3,0,14,110,6]]"
+}

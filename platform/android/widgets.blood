@@ -1,0 +1,36 @@
+namespace sample_app
+
+/// A centered, full-screen column. The app may mix these helpers with ui.View.
+fn page(mut v: ui.View<Msg>, content: |mut ui.View<Msg>| -> ()) {
+    let theme = ui.Theme.dark()
+    let style = v.style(ui.Style { bg: .Some(theme.bg), pad: ui.Insets.all(32.0) })
+    v.col("root", ui.Box { w: .Fill, h: .Fill, gap: 16.0, align: .Center, style }) { mut v =>
+        v.space()
+        content(mut v)
+        v.space()
+    }
+}
+
+fn heading(mut v: ui.View<Msg>, key: str, label: str) {
+    let style = v.style(ui.Style {
+        color: .Some(ui.Theme.dark().muted), font: ui.Font.sized(18.0, ui.FACE_SEMIBOLD)
+    })
+    v.text(key, label, style)
+}
+
+fn metric(mut v: ui.View<Msg>, key: str, label: str) {
+    let style = v.style(ui.Style {
+        color: .Some(ui.Theme.dark().text), font: ui.Font.sized(64.0, ui.FACE_SEMIBOLD)
+    })
+    v.text(key, label, style)
+}
+
+fn primary(mut v: ui.View<Msg>, key: str, label: str, move msg: Msg) {
+    let style = ui.kit.ButtonStyle { kind: .Primary, size: .Lg, radius: 14.0, fill: true }
+    ui.kit.button(mut v, key, label, style, .Dark, move msg)
+}
+
+fn secondary(mut v: ui.View<Msg>, key: str, label: str, move msg: Msg) {
+    let style = ui.kit.ButtonStyle { size: .Lg, radius: 14.0, fill: true }
+    ui.kit.button(mut v, key, label, style, .Dark, move msg)
+}

@@ -1,0 +1,29 @@
+namespace sample
+
+/// NativeActivity queries the required size with an empty output buffer.
+pub fn save(value: u64, mut out: [u8]) -> u64 {
+    if out.len() >= 8 {
+        for i in 0u64..8u64 {
+            out[i] = ((value >> (8u64 * i)) & 255u64).to_u8()
+        }
+    }
+    8u64
+}
+
+pub fn restore(data: [u8]) -> u64 {
+    if data.len() != 8 { return 0u64 }
+    let value = 0u64
+    for i in 0u64..8u64 {
+        value = value | (data[i].to_u64() << (8u64 * i))
+    }
+    value
+}
+
+test "snapshot survives values beyond one byte" {
+    let data: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0]
+    assert save(65537, mut data) == 8
+    assert restore(data) == 65537
+    assert save(std.u64.MAX, mut data) == 8
+    assert restore(data) == std.u64.MAX
+    assert restore([]) == 0
+}

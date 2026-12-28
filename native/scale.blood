@@ -1,0 +1,22 @@
+namespace sample
+
+/// Map a sample to pixels. Financial amounts stay in integer cents outside layout.
+pub fn position(value: i64, low: i64, high: i64, extent: i64) -> i64 {
+    if high <= low || extent <= 0 || value <= low { return 0 }
+    if value >= high { return extent }
+    let span = high.to_f64() - low.to_f64()
+    if span <= 0.0 { return 0 }
+    let ratio = (value.to_f64() - low.to_f64()) / span
+    (ratio * extent.to_f64() + 0.5).to_i64()
+}
+
+test "signed range and rounding" {
+    assert position(0, -100, 100, 300) == 150
+    assert position(2, 0, 3, 100) == 67
+}
+
+test "flat series and clipped samples" {
+    assert position(8, 8, 8, 120) == 0
+    assert position(-1, 0, 1, 90) == 0
+    assert position(4, 0, 1, 90) == 90
+}

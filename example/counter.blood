@@ -1,0 +1,25 @@
+namespace sample_app
+
+@derive(Copy, Eq)
+enum Msg { Add, Reset }
+
+fn draw(count: u64, mut v: ui.View<Msg>) {
+    page(mut v) { mut v =>
+        heading(mut v, "title", "Sample")
+        metric(mut v, "count", "$count")
+        primary(mut v, "add", "Somar 1", .Add)
+        secondary(mut v, "reset", "Zerar", .Reset)
+    }
+}
+
+fn update(count: u64, msg: Msg) -> u64 {
+    match msg {
+        .Add => if count == std.u64.MAX { count } else { count + 1u64 }
+        .Reset => 0u64
+    }
+}
+
+test "counter" {
+    assert update(255, .Add) == 256
+    assert update(42, .Reset) == 0
+}
