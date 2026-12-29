@@ -1,0 +1,6 @@
+Package {
+    name: "sample.android"
+    version: "0.3.0"
+    src: "src"
+    caps: []
+}

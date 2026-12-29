@@ -8,7 +8,7 @@ Build local-first Android apps in [Blood](https://github.com/anomalyco/blood). S
 
 A tap travels from Android’s `NativeActivity` to a Blood message. Your update function returns the next state, and [ui.android](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/ui/android) draws the screen with Vulkan. The APK contains native ARM64 code. It ships without a WebView, HTML, JavaScript or DEX.
 
-> **Experimental · v0.2.0** — The counter is a working example of one screen. Its state fits in a single `u64`. Android can restore that value when it recreates the activity. Durable storage for user data is still on the roadmap.
+> **Experimental · v0.3.0** — The counter is a working example of one screen. Its state fits in a single `u64`. Android can restore that value when it recreates the activity. Durable storage for user data is still on the roadmap.
 
 ## A screen in Blood
 
@@ -39,37 +39,47 @@ fn update(count: u64, msg: Msg) -> u64 {
 
 Tap **Somar 1** twice to see 2, then **Zerar** to return to 0. Change the labels or add a message to try your own interaction.
 
-## Build the Android example
+## Create, build and run from the terminal
 
-| Component | Tested configuration |
+The CLI is written in Blood. Install it from the tagged source archive without cloning Sample or running a PowerShell script.
+
+| Package | Responsibility |
 | --- | --- |
-| Build machine | Windows x64, PowerShell, Git |
-| Compiler | [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) with its standard library and `blood.exe` on PATH |
-| Android tools | SDK Platform 35, Build Tools 35.0.0, NDK r28c, JDK 21 on PATH for signing |
-| Device | Android 9+ with ARM64 and Vulkan 1.1. Tested on an Android 15 emulator with ARM64 translation |
+| `sample` | State snapshots, scaling and chart geometry |
+| `sample.android` | Project validation and Android manifest generation |
+| `sample.cli` | Project creation, compilation, signing and ADB launch |
 
-Run these commands in PowerShell. The second checkout supplies the official Blood packages and C host. Adjust the SDK path if yours is elsewhere.
+**Prerequisites** — Windows x64 with [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), the standard library, Clang, lld-link, MSVC and the Windows SDK to [build Blood programs on Windows](https://github.com/anomalyco/blood/blob/v0.0.26/docs/windows-bootstrap.md). Install JDK 21 on PATH, Android SDK Platform 35, Build Tools 35.0.0, platform-tools and NDK r28c. Set `ANDROID_HOME` and `ANDROID_NDK_HOME` for nonstandard paths.
 
-```powershell
-git clone --branch v0.2.0 --depth 1 https://github.com/Werner1201/Sample.git
-git clone --branch v0.0.26 --depth 1 -c core.autocrlf=false https://github.com/anomalyco/blood.git blood-026
-cd Sample
-$env:BLOOD_SOURCE = (Resolve-Path ..\blood-026).Path
-$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-$env:ANDROID_NDK_HOME = "$env:ANDROID_HOME\ndk\28.2.13676358"
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+Run these commands in a fresh folder using Windows Command Prompt (cmd.exe). For the last line, connect an ARM64 Android 9+ device with Vulkan 1.1 or a compatible emulator.
+
+```bat
+curl.exe -fL https://github.com/Werner1201/Sample/archive/refs/tags/v0.3.0.tar.gz -o sample-src.tar.gz
+mkdir sample-sdk
+tar.exe -xf sample-src.tar.gz -C sample-sdk --strip-components 1
+cd sample-sdk
+blood test --engine vm
+blood build sample.cli.main -o sample.exe
+set "PATH=%CD%;%PATH%"
+sample setup
+cd ..
+sample new counter
+cd counter
+sample build
+sample run
 ```
 
-The build tests the example, compiles `libsample.so`, then signs and verifies `build/android/sample.apk`. Install on a test device with `adb install -r build/android/sample.apk`. The demo uses `br.dev.bloodsample` and a local debug key. Choose your own ID and signing setup before shipping an app.
+The PATH change lasts for this terminal. For permanent use, add the sample-sdk folder to PATH and keep sample.exe beside the sources. Setup downloads the official Blood packages once. To use an existing 0.0.26 source tree, set `BLOOD_SOURCE` and skip setup.
 
-Use `-App .\my-screen.blood` to supply a different screen. See [API](API.md) for the widget and lifecycle contracts. The upstream host calls Android services through JNI. You write no Java or Kotlin and need no Gradle project.
+Edit `main.blood` and the two lines of `sample.txt` (application ID and display name). Build creates `build/app.apk` and a local debug key. Run rebuilds, installs and launches the app. Set `ANDROID_SERIAL` to select one of several devices. See the [API](API.md).
 
 ## Use the core in a Blood project
 
 Run the following in an existing Blood project. [Blood resolves third-party packages from Git tags](https://github.com/anomalyco/blood/blob/v0.0.26/docs/guide/packages.md). Commit the resulting `package.lock` with your project.
 
 ```sh
-blood pkg add github:Werner1201/Sample@v0.2.0 --name sample
+blood pkg add github:Werner1201/Sample@v0.3.0 --name sample
+blood pkg add github:Werner1201/Sample@v0.3.0 --path android --name sample.android
 ```
 
 ```blood
@@ -78,7 +88,7 @@ test "map a value to pixels" {
 }
 ```
 
-This imports the pure `sample` package for state snapshots, scaling and chart layout. For Android screens and APK packaging, use the full checkout above. The GitHub repository and [releases](https://github.com/Werner1201/Sample/releases) distribute source only. [CI](CI.md) builds and verifies the APK on a temporary runner.
+This imports the pure `sample` package for state snapshots, scaling and chart layout. For Android screens and APK packaging, install the CLI as shown above. The GitHub repository and [releases](https://github.com/Werner1201/Sample/releases) distribute source only. [CI](CI.md) builds and verifies the APK on a temporary runner.
 
 ## Roadmap
 

@@ -1,0 +1,28 @@
+namespace sample.cli
+
+const UPSTREAM: str = "5e39bf1df33b6f948a10ad29dc8060682bf0233d"
+
+fn cache_dir() -> str needs { std.sys.Env } {
+    let local = env("LOCALAPPDATA")
+    if local == "" { return "" }
+    "$local/Sample/blood-$UPSTREAM"
+}
+
+/// Only this explicit setup command needs a network connection.
+fn setup() -> bool needs { std.sys.Env, std.sys.Process, std.sys.Fs, std.sys.Stdio } {
+    let dest = cache_dir()
+    if dest == "" || !mkdir(dest) { log("Set LOCALAPPDATA to a writable directory."); return false }
+    if read("$dest/ready") == UPSTREAM { log("Blood sources already installed at $dest"); return true }
+    let archive = "$dest/upstream.tar.gz"
+    log("Fetching the official Blood 0.0.26 sources from GitHub.")
+    if !run("curl.exe", ["--fail", "--location", "--retry", "2", "--proto", "=https",
+        "https://codeload.github.com/anomalyco/blood/tar.gz/$UPSTREAM", "-o", archive.clone()]) { return false }
+    if !run("tar.exe", ["-xf", archive, "-C", dest.clone(), "--strip-components", "1",
+        "blood-$UPSTREAM/pkg/ui", "blood-$UPSTREAM/pkg/abi", "blood-$UPSTREAM/pkg/color",
+        "blood-$UPSTREAM/pkg/gpu", "blood-$UPSTREAM/pkg/motion", "blood-$UPSTREAM/pkg/verify",
+        "blood-$UPSTREAM/LICENSE", "blood-$UPSTREAM/THIRD-PARTY-NOTICES.md", "blood-$UPSTREAM/UNICODE-LICENSE.txt"
+    ]) { return false }
+    if !exists("$dest/pkg/ui/android/host/native_activity.c") { return false }
+    log("Installed Blood sources in $dest")
+    write("$dest/ready", UPSTREAM)
+}

@@ -1,0 +1,40 @@
+namespace sample.android
+
+/// Use portable, lowercase identifiers for package segments and new directories.
+pub fn identifier(name: str) -> bool {
+    if name.len() == 0 || name.len() > 63 { return false }
+    for i in 0u64..name.len() {
+        let c = name.byte(i)
+        if c >= 'a' && c <= 'z' { continue }
+        if i == 0 || (c != '_' && (c < '0' || c > '9')) { return false }
+    }
+    true
+}
+
+pub fn application_id(id: str) -> bool {
+    let parts = id.split(".")
+    if parts.len() < 2 || id.len() > 200 { return false }
+    for part in parts { if !identifier(part) { return false } }
+    true
+}
+
+pub fn manifest(template: str, id: str, label: str) -> str {
+    if !application_id(id) || label == "" { return "" }
+    let escaped = std.text.replace(std.text.replace(std.text.replace(
+        std.text.replace(label, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"), "\"", "&quot;")
+    let xml = std.text.replace(template, "br.dev.bloodsample", id)
+    std.text.replace(xml, "android:label=\"Sample\"", "android:label=\"$escaped\"")
+}
+
+test "project identifiers cannot escape the workspace" {
+    assert identifier("notes_2")
+    assert !identifier("../outside")
+    assert !identifier("")
+    assert !application_id("one")
+    assert !application_id("br..app")
+    assert application_id("dev.sample.notes")
+}
+
+test "manifest labels are escaped" {
+    assert manifest("android:label=\"Sample\"", "dev.example", "A & B") == "android:label=\"A &amp; B\""
+}

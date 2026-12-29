@@ -1,0 +1,70 @@
+namespace sample.cli
+
+fn log(text: str) needs { std.sys.Stdio } {
+    let _ = try std.sys.Stdio.write_out("$text\n")
+}
+
+fn exists(path: str) -> bool needs { std.sys.Fs } {
+    (try std.sys.Fs.exists(path)).ok() ?? false
+}
+
+fn mkdir(path: str) -> bool needs { std.sys.Fs } {
+    (try std.sys.Fs.make_dir_all(path)) is .Ok(_)
+}
+
+fn write(path: str, data: str) -> bool needs { std.sys.Fs } {
+    (try std.sys.Fs.write(path, std.bytes.of_str(data))) is .Ok(_)
+}
+
+fn read(path: str) -> str needs { std.sys.Fs } {
+    (try std.sys.Fs.read_text(path)).ok() ?? ""
+}
+
+fn env(name: str) -> str needs { std.sys.Env } {
+    std.sys.Env.var(name) ?? ""
+}
+
+fn execute(tool: str, args: [str], cwd: str, move variables: Option<Vec<str>>) -> bool needs { std.sys.Process, std.sys.Stdio } {
+    let cmd = std.sys.command(tool)
+    cmd.env = move variables
+    cmd.cwd = cwd.clone()
+    for arg in args { std.sys.arg(mut cmd, arg) }
+    cmd.stdout = .Inherit
+    cmd.stderr = .Inherit
+    match (try std.sys.Process.run_status(cmd)) {
+        .Ok(output) => {
+            if output.status is .Code { code: 0 } { return true }
+            log("$tool failed")
+            false
+        }
+        .Err => { log("Could not start $tool. Check PATH and the working directory."); false }
+    }
+}
+
+fn run(tool: str, args: [str]) -> bool needs { std.sys.Process, std.sys.Stdio } {
+    execute(tool, args, "", .None)
+}
+
+/// Cross-compilation must not reuse the Windows host compiler from BLOOD_CC.
+fn blood(compiler: str, args: [str], cwd: str, ndk: str) -> bool needs { std.sys.Process, std.sys.Stdio, std.sys.Env } {
+    let variables: Vec<str> = []
+    for entry in std.sys.Env.vars_bytes() {
+        let k = std.text.from_utf8_lossy(entry.key.view_of())
+        let key = std.text.ascii_upper_str(k)
+        if key == "BLOOD_CC" || key == "ANDROID_NDK_HOME" { continue }
+        let val = std.text.from_utf8_lossy(entry.value.view_of())
+        variables.push("$k=$val")
+    }
+    variables.push("ANDROID_NDK_HOME=$ndk")
+    variables.push("BLOOD_CC=$ndk/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe")
+    execute(compiler, args, cwd, .Some(move variables))
+}
+
+fn capture(tool: str, args: [str]) -> str needs { std.sys.Process, std.sys.Stdio } {
+    let cmd = std.sys.command(tool)
+    for arg in args { std.sys.arg(mut cmd, arg) }
+    cmd.stderr = .Inherit
+    let .Ok(output) = (try std.sys.Process.run_status(cmd)) else { log("Could not start $tool"); return "" }
+    if output.status is .Code { code: 0 } { return output.stdout.clone() }
+    ""
+}

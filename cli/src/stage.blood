@@ -1,0 +1,62 @@
+namespace sample.cli
+
+fn copy_file(src: str, dest: str) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+    if (try std.sys.Fs.copy_file(src, dest)) is .Ok(_) { return true }
+    log("Cannot copy $src to $dest")
+    false
+}
+
+fn copy_tree(src: str, dest: str) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+    if !mkdir(dest) { log("Cannot create $dest"); return false }
+    let .Ok(entries) = (try std.sys.Fs.list(src)) else { log("Cannot list $src"); return false }
+    for entry in entries {
+        let name = entry.name
+        let from = "$src/$name"
+        let to = "$dest/$name"
+        if entry.kind is .Dir {
+            if !copy_tree(from, to) { return false }
+        } else if entry.kind is .File && !name.ends_with(".java") {
+            if !copy_file(from, to) { return false }
+        }
+    }
+    true
+}
+
+fn stage(home: str, project: str, source: str, out: str) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+    let work = "$out/stage"
+    let app = "$work/app"
+    let ui = "$source/pkg/ui"
+    let host = "$home/platform/android"
+    let licenses = "$out/files/assets/licenses"
+    for dir in ["$app/android", "$app/mac", "$work/kit/native", "$licenses/blood", "$licenses/sample", "$out/files/lib/arm64-v8a"] {
+        if !mkdir(dir) { log("Cannot create $dir"); return false }
+    }
+    // Only cache immutable upstream sources after all six package trees were copied.
+    let marker = "$work/upstream-026.txt"
+    if read(marker) != source {
+        for name in ["ui", "abi", "color", "gpu", "motion", "verify"] {
+            if !copy_tree("$source/pkg/$name", "$work/pkg/$name") { return false }
+        }
+        if !write(marker, source) { return false }
+    }
+    let members = "Workspace { members: [\"app\", \"kit\", \"pkg/abi\", \"pkg/color\", \"pkg/gpu\", \"pkg/motion\", \"pkg/verify\", \"pkg/ui\", \"pkg/ui/android\", \"pkg/ui/authority\", \"pkg/ui/doc\", \"pkg/ui/handoff\", \"pkg/ui/render_plan\", \"pkg/ui/tokens\"] }\n"
+    if !write("$work/workspace.blood", members) { return false }
+    if !copy_file("$home/package.blood", "$work/kit/package.blood") { return false }
+    if !copy_tree("$home/native", "$work/kit/native") { return false }
+    for name in ["package.blood", "surface.blood", "widgets.blood"] {
+        if !copy_file("$host/$name", "$app/$name") { return false }
+    }
+    if !copy_file("$project/main.blood", "$app/main.blood") { return false }
+    if !copy_file("$ui/android/AndroidApp.h", "$app/android/AndroidApp.h") { return false }
+    if !copy_tree("$ui/android/host", "$app/android/host") { return false }
+    if !copy_file("$ui/mac/ui_types.h", "$app/mac/ui_types.h") { return false }
+    let .Ok(headers) = (try std.sys.Fs.list(ui)) else { return false }
+    for header in headers {
+        let name = header.name
+        if name.ends_with(".h") && !copy_file("$ui/$name", "$app/$name") { return false }
+    }
+    for name in ["LICENSE", "THIRD-PARTY-NOTICES.md", "UNICODE-LICENSE.txt"] {
+        if !copy_file("$source/$name", "$licenses/blood/$name") { return false }
+    }
+    copy_file("$home/LICENSE", "$licenses/sample/LICENSE")
+}

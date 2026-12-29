@@ -8,7 +8,7 @@ Crie apps Android em [Blood](https://github.com/anomalyco/blood) que funcionem m
 
 Quando alguém toca na tela, a `NativeActivity` do Android envia um evento que vira uma mensagem em Blood. Sua função de atualização devolve o próximo estado e o [ui.android](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/ui/android) desenha a interface com Vulkan. O APK executa código ARM64 nativo e dispensa WebView, HTML, JavaScript e DEX.
 
-> **Experimental · v0.2.0** — O contador demonstra uma tela funcional. Seu estado cabe em um único `u64`. O Android pode restaurar esse valor ao recriar a atividade. A persistência dos dados do usuário ainda está no roadmap.
+> **Experimental · v0.3.0** — O contador demonstra uma tela funcional. Seu estado cabe em um único `u64`. O Android pode restaurar esse valor ao recriar a atividade. A persistência dos dados do usuário ainda está no roadmap.
 
 ## Uma tela em Blood
 
@@ -39,37 +39,47 @@ fn update(count: u64, msg: Msg) -> u64 {
 
 Toque duas vezes em **Somar 1** para ver o número 2. Toque em **Zerar** para voltar a 0. Para experimentar, altere os rótulos ou adicione uma ação.
 
-## Compilar o exemplo Android
+## Criar, compilar e executar pelo terminal
 
-| Componente | Configuração testada |
+A CLI é escrita em Blood. A instalação usa um arquivo-fonte da versão, sem clonar o repositório nem executar scripts PowerShell.
+
+| Pacote | Responsabilidade |
 | --- | --- |
-| Computador | Windows x64, PowerShell e Git |
-| Compilador | [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) com a biblioteca padrão e `blood.exe` no PATH |
-| Ferramentas Android | SDK Platform 35, Build Tools 35.0.0, NDK r28c e JDK 21 no PATH para assinatura |
-| Aparelho | Android 9+ com ARM64 e Vulkan 1.1. Testado em emulador Android 15 com tradução ARM64 |
+| `sample` | Estado, escalas e geometria de gráficos |
+| `sample.android` | Validação do projeto e geração do manifesto |
+| `sample.cli` | Criação de projeto, compilação, assinatura e execução via ADB |
 
-Execute no PowerShell. O segundo repositório fornece os pacotes oficiais do Blood e o suporte em C. Ajuste o caminho do SDK se a instalação estiver em outra pasta.
+**Pré-requisitos** — Windows x64 com [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), biblioteca padrão, Clang, lld-link, MSVC e Windows SDK para [compilar programas Blood no Windows](https://github.com/anomalyco/blood/blob/v0.0.26/docs/windows-bootstrap.md). Use JDK 21 no PATH, Android SDK Platform 35, Build Tools 35.0.0, platform-tools e NDK r28c. Defina `ANDROID_HOME` e `ANDROID_NDK_HOME` se estiverem fora do padrão.
 
-```powershell
-git clone --branch v0.2.0 --depth 1 https://github.com/Werner1201/Sample.git
-git clone --branch v0.0.26 --depth 1 -c core.autocrlf=false https://github.com/anomalyco/blood.git blood-026
-cd Sample
-$env:BLOOD_SOURCE = (Resolve-Path ..\blood-026).Path
-$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-$env:ANDROID_NDK_HOME = "$env:ANDROID_HOME\ndk\28.2.13676358"
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+No Prompt de Comando do Windows (cmd.exe), execute em uma pasta nova. Para a última linha, conecte um aparelho ARM64 com Vulkan 1.1 e Android 9+ ou um emulador compatível.
+
+```bat
+curl.exe -fL https://github.com/Werner1201/Sample/archive/refs/tags/v0.3.0.tar.gz -o sample-src.tar.gz
+mkdir sample-sdk
+tar.exe -xf sample-src.tar.gz -C sample-sdk --strip-components 1
+cd sample-sdk
+blood test --engine vm
+blood build sample.cli.main -o sample.exe
+set "PATH=%CD%;%PATH%"
+sample setup
+cd ..
+sample new counter
+cd counter
+sample build
+sample run
 ```
 
-O script testa o exemplo, compila `libsample.so`, assina e verifica `build/android/sample.apk`. Para instalar em um aparelho de teste, use `adb install -r build/android/sample.apk`. O exemplo usa o identificador `br.dev.bloodsample` e uma chave local de desenvolvimento. Antes de distribuir seu app, defina seu próprio identificador e processo de assinatura.
+O comando `set` vale nesta janela. Para uso permanente, adicione a pasta sample-sdk ao PATH e mantenha sample.exe junto dos fontes. O setup baixa os pacotes oficiais do Blood uma vez. Se já tiver a versão 0.0.26 local, aponte `BLOOD_SOURCE` para ela e pule o setup.
 
-Use `-App .\minha-tela.blood` para compilar outra tela. Consulte a [API](API.pt-BR.md) para entender os componentes e o ciclo de vida. O suporte oficial acessa serviços Android via JNI. Você pode desenvolver sem escrever Java ou Kotlin e sem configurar um projeto Gradle.
+Edite `main.blood` e as duas linhas de `sample.txt` (identificador e nome do aplicativo). O build gera `build/app.apk` e uma chave de teste local. O run recompila, instala e abre o app. Para escolher entre vários aparelhos, defina `ANDROID_SERIAL`. Veja a [API](API.pt-BR.md).
 
 ## Usar o núcleo em um projeto Blood
 
 Execute o comando dentro de um projeto Blood existente. [O Blood resolve pacotes de terceiros por tags Git](https://github.com/anomalyco/blood/blob/v0.0.26/docs/guide/packages.md). Versione o arquivo `package.lock` gerado junto com seu projeto.
 
 ```sh
-blood pkg add github:Werner1201/Sample@v0.2.0 --name sample
+blood pkg add github:Werner1201/Sample@v0.3.0 --name sample
+blood pkg add github:Werner1201/Sample@v0.3.0 --path android --name sample.android
 ```
 
 ```blood
@@ -78,7 +88,7 @@ test "converter um valor em pixels" {
 }
 ```
 
-O comando importa o pacote puro `sample` para salvar e restaurar estado, calcular escalas e posicionar elementos de gráficos. Para criar telas e gerar APKs, use o repositório completo conforme as instruções acima. O repositório e as [versões no GitHub](https://github.com/Werner1201/Sample/releases) distribuem apenas código-fonte. A [integração contínua](CI.pt-BR.md) compila e verifica o APK em uma máquina temporária.
+O comando importa o pacote puro `sample` para salvar e restaurar estado, calcular escalas e posicionar elementos de gráficos. Para criar telas e gerar APKs, instale a CLI conforme as instruções acima. O repositório e as [versões no GitHub](https://github.com/Werner1201/Sample/releases) distribuem apenas código-fonte. A [integração contínua](CI.pt-BR.md) compila e verifica o APK em uma máquina temporária.
 
 ## Roadmap
 

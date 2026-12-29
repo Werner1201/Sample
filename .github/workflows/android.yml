@@ -20,92 +20,82 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check source-only distribution
-        shell: pwsh
+      - name: Verify text sources and package versions
+        shell: python
         run: |
-          $utf8 = [Text.UTF8Encoding]::new($false, $true)
-          foreach ($file in git ls-files) {
-            if ($file -notmatch '(^LICENSE$|^\.gitattributes$|^\.gitignore$|\.(blood|ps1|md|xml|ya?ml)$)') {
-              throw "Unexpected file in source tree: $file"
-            }
-            $text = $utf8.GetString([IO.File]::ReadAllBytes((Resolve-Path $file).Path))
-            if ($text.Contains([char]0)) { throw "Binary data in $file" }
-          }
+          import os, pathlib, re, subprocess
+          for name in subprocess.check_output(["git", "ls-files"], text=True).splitlines():
+              path = pathlib.Path(name)
+              assert name in {"LICENSE", ".gitattributes", ".gitignore"} or path.suffix in {".blood", ".xml", ".md", ".yml"}, name
+              assert "\0" not in path.read_text(encoding="utf8"), name
+          for name in ["package.blood", "android/package.blood", "cli/package.blood"]:
+              if os.environ["GITHUB_REF_TYPE"] == "tag":
+                  version = re.search(r'version:\s*"([^"]+)"', pathlib.Path(name).read_text())[1]
+                  assert os.environ["GITHUB_REF_NAME"] == "v" + version
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Android API 35, Build Tools, and NDK
-        shell: pwsh
+      - name: Install Android SDK and NDK
+        shell: cmd
         run: |
-          $ErrorActionPreference = 'Stop'
-          $sdkmanager = Join-Path $env:ANDROID_HOME 'cmdline-tools\latest\bin\sdkmanager.bat'
-          if (!(Test-Path $sdkmanager)) { $sdkmanager = (Get-Command sdkmanager.bat).Source }
-          & $sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358'
-          if ($LASTEXITCODE -ne 0) { throw "sdkmanager failed with exit code $LASTEXITCODE" }
+          call "%ANDROID_HOME%\cmdline-tools\latest\bin\sdkmanager.bat" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" || exit /b 1
 
-      - name: Download and verify Blood 0.0.26
-        shell: pwsh
+      - name: Verify and install Blood 0.0.26
+        shell: python
         run: |
-          $ErrorActionPreference = 'Stop'
-          $archive = Join-Path $env:RUNNER_TEMP 'blood-0.0.26-windows-x86_64.zip'
-          $url = 'https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-windows-x86_64.zip'
-          Invoke-WebRequest -Uri $url -OutFile $archive
-          $expected = '99ce754484151e748bb0a02d67c5e2889c25ba56f1b1a805a28bc4d96d3f3cbb'
-          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actual -ne $expected) { throw "Blood archive SHA-256 mismatch: $actual" }
-          $destination = Join-Path $env:RUNNER_TEMP 'blood-0.0.26'
-          Expand-Archive -LiteralPath $archive -DestinationPath $destination
-          Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $destination 'bin')
-          git config --global core.autocrlf false
+          import hashlib, os, pathlib, subprocess, zipfile
+          dest = pathlib.Path(os.environ["RUNNER_TEMP"]) / "blood"
+          archive = dest.with_suffix(".zip")
+          subprocess.run(["curl.exe", "-fLsS", "--retry", "2", "https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-windows-x86_64.zip", "-o", str(archive)], check=True)
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == "99ce754484151e748bb0a02d67c5e2889c25ba56f1b1a805a28bc4d96d3f3cbb"
+          zipfile.ZipFile(archive).extractall(dest)
+          with open(os.environ["GITHUB_PATH"], "a") as paths:
+              print(dest / "bin", file=paths)
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              print("ANDROID_NDK_HOME=" + str(pathlib.Path(os.environ["ANDROID_HOME"]) / "ndk" / "28.2.13676358"), file=env)
 
-      - name: Fetch official ui.android matching the compiler
-        uses: actions/checkout@v4
-        with:
-          repository: anomalyco/blood
-          ref: 5e39bf1df33b6f948a10ad29dc8060682bf0233d
-          path: build/upstream
-          persist-credentials: false
-          sparse-checkout: |
-            pkg
-            LICENSE
-            THIRD-PARTY-NOTICES.md
-            UNICODE-LICENSE.txt
-
-      - name: Package Sample SDK
-        shell: pwsh
+      - name: Build the CLI from an extracted source archive
+        shell: cmd
         run: |
-          $ErrorActionPreference = 'Stop'
-          if ($env:GITHUB_REF_TYPE -eq 'tag') {
-            $version = [regex]::Match((Get-Content package.blood -Raw), 'version:\s*"([^"]+)"').Groups[1].Value
-            if (!$version -or $env:GITHUB_REF_NAME -ne "v$version") { throw 'Package version and Git tag differ' }
-          }
-          blood.exe test --engine vm
-          if ($LASTEXITCODE) { throw "Framework tests failed" }
-          & .\package.ps1
+          git archive --format=tar -o "%RUNNER_TEMP%\sample.tar" HEAD || exit /b 1
+          mkdir "%RUNNER_TEMP%\sdk"
+          tar.exe -xf "%RUNNER_TEMP%\sample.tar" -C "%RUNNER_TEMP%\sdk" || exit /b 1
+          cd /d "%RUNNER_TEMP%\sdk"
+          blood.exe test --engine vm || exit /b 1
+          blood.exe build sample.cli.main -o sample.exe || exit /b 1
+          sample.exe setup || exit /b 1
+          sample.exe new counter || exit /b 1
+          cd counter
+          ..\sample.exe build || exit /b 1
 
-      - name: Test unpacked package and build sample APK
-        shell: pwsh
+      - name: Check native APK and application ID
+        shell: python
         run: |
-          $ErrorActionPreference = 'Stop'
-          $packageRoot = Join-Path $env:RUNNER_TEMP 'sample-package'
-          New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
-          Expand-Archive -LiteralPath 'dist/Sample.zip' -DestinationPath $packageRoot
-          $kit = $packageRoot
-          if (Get-ChildItem $kit -Recurse -Include *.java,*.dex,*.class) { throw 'Java code in SDK' }
-          $ndk = Join-Path $env:ANDROID_HOME 'ndk\28.2.13676358'
-          & (Join-Path $kit 'build.ps1') -BloodSource "$env:GITHUB_WORKSPACE/build/upstream" -Sdk $env:ANDROID_HOME -Ndk $ndk
-          if ($LASTEXITCODE -ne 0) { throw "Unpacked example build failed with exit code $LASTEXITCODE" }
+          import os, pathlib, zipfile, subprocess
+          apk = pathlib.Path(os.environ["RUNNER_TEMP"]) / "sdk/counter/build/app.apk"
+          entries = zipfile.ZipFile(apk).namelist()
+          assert "lib/arm64-v8a/libsample.so" in entries
+          assert not any(name.endswith(".dex") for name in entries)
+          aapt = pathlib.Path(os.environ["ANDROID_HOME"]) / "build-tools/35.0.0/aapt.exe"
+          assert b"dev.sample.counter" in subprocess.check_output([aapt, "dump", "badging", apk])
 
-      - name: Import Sample from a clean Blood project
+      - name: Import public packages from a clean Blood project
         if: github.event_name == 'push'
-        shell: pwsh
+        shell: python
         run: |
-          $revision = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { $env:GITHUB_SHA }
-          .\.github\check-package.ps1 -Revision $revision
+          import os, pathlib, subprocess, tempfile
+          ref = os.environ["GITHUB_REF_NAME"] if os.environ["GITHUB_REF_TYPE"] == "tag" else os.environ["GITHUB_SHA"]
+          with tempfile.TemporaryDirectory() as folder:
+              os.chdir(folder)
+              pathlib.Path("package.blood").write_text('Package { name: "consumer" }\n')
+              pathlib.Path("main.blood").write_text('namespace consumer\ntest "import" { assert sample.position(25, 0, 100, 200) == 50; assert sample.android.application_id("dev.sample.counter") }\n')
+              for name, path in [("sample", []), ("sample.android", ["--path", "android"])]:
+                  subprocess.run(["blood.exe", "pkg", "add", "github:Werner1201/Sample@" + ref, "--name", name] + path, check=True)
+              subprocess.run(["blood.exe", "test", "--engine", "vm"], check=True)
+              os.chdir(os.environ["GITHUB_WORKSPACE"])
 
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -121,8 +111,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$TAG" --verify-tag --title "Sample $TAG" --notes "Experimental Android SDK for local-first Blood apps. Build from source with Blood 0.0.26. Install the pure package with \`blood pkg add github:Werner1201/Sample@$TAG --name sample\`.
+          gh release create "$TAG" --verify-tag --title "Sample $TAG" --notes "Native Android CLI for local-first Blood apps. Build sample.cli.main with Blood 0.0.26, then use sample setup, new, build and run. Install the pure package with \`blood pkg add github:Werner1201/Sample@$TAG --name sample\`.
 
-          SDK experimental para apps Android com dados locais. Compile a partir dos fontes com Blood 0.0.26. O comando acima instala o pacote puro.
+          CLI em Blood para criar, compilar e executar apps Android locais sem PowerShell. Compile a partir dos fontes com Blood 0.0.26. O comando acima instala o pacote puro.
 
           [English](https://github.com/$GH_REPO/blob/$TAG/README.md) · [Português](https://github.com/$GH_REPO/blob/$TAG/README.pt-BR.md)"

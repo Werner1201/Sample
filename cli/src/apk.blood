@@ -1,0 +1,74 @@
+namespace sample.cli
+
+/// Package the already staged native app files as a signed, aligned ARM64 APK.
+/// The caller creates out/AndroidManifest.xml and out/files before this step.
+pub fn package_apk(sdk: str, ndk: str, out: str) -> bool needs { std.sys.Process, std.sys.Fs, std.sys.Stdio } {
+    let tools = "$sdk\\build-tools\\35.0.0"
+    let android = "$sdk\\platforms\\android-35\\android.jar"
+    let manifest = "$out\\AndroidManifest.xml"
+    let files = "$out\\files"
+    let unsigned = "$out\\unsigned.apk"
+    let aligned = "$out\\aligned.apk"
+    let apk = "$out\\app.apk"
+    let key = "$out\\debug.keystore"
+    let lib = "$files\\lib\\arm64-v8a\\libsample.so"
+    let signer = "$tools\\lib\\apksigner.jar"
+
+    if !exists("$tools\\aapt.exe") { log("Android Build Tools 35.0.0 were not found"); return false }
+    if !exists("$tools\\zipalign.exe") { log("Android zipalign was not found"); return false }
+    if !exists(signer) { log("Android apksigner.jar was not found"); return false }
+    if !exists(android) { log("Android platform android-35 was not found"); return false }
+    if !exists(manifest) { log("The staged Android manifest was not found"); return false }
+    if !exists(lib) { log("The staged ARM64 library was not found"); return false }
+    if ndk == "" { log("Set ANDROID_NDK_HOME to an Android NDK"); return false }
+
+    if !run("$tools\\aapt.exe", ["package", "-f", "-M", manifest, "-I", android, "-F", unsigned.clone()]) {
+        log("aapt could not create the APK manifest")
+        return false
+    }
+    if !run("jar.exe", ["u0f", unsigned.clone(), "-C", files.clone(), "lib", "-C", files.clone(), "assets"]) {
+        log("Could not add the native library and license notices to the APK")
+        return false
+    }
+    if !run("$tools\\zipalign.exe", ["-f", "-P", "16", "4", unsigned.clone(), aligned.clone()]) {
+        log("Could not align APK native libraries to 16 KB")
+        return false
+    }
+
+    if !exists(key) {
+        if !run("keytool.exe", [
+            "-genkeypair", "-keystore", key.clone(), "-storepass", "android",
+            "-alias", "androiddebugkey", "-keypass", "android",
+            "-dname", "CN=Android Debug,O=Android,C=US",
+            "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000"
+        ]) {
+            log("Could not create the local Android debug signing key")
+            return false
+        }
+    }
+    if !run("java.exe", [
+        "-jar", signer.clone(), "sign", "--ks", key.clone(), "--ks-pass", "pass:android",
+        "--key-pass", "pass:android", "--out", apk.clone(), aligned
+    ]) {
+        log("APK signing failed")
+        return false
+    }
+    if !run("java.exe", ["-jar", signer.clone(), "verify", "--verbose", apk.clone()]) {
+        log("APK signature verification failed")
+        return false
+    }
+    if !run("$tools\\zipalign.exe", ["-c", "-P", "16", "4", apk.clone()]) {
+        log("The signed APK failed the 16 KB alignment check")
+        return false
+    }
+    let entries = capture("jar.exe", ["tf", apk.clone()])
+    if !entries.contains("lib/arm64-v8a/libsample.so") || entries.contains(".dex") {
+        log("Expected a native ARM64 APK without DEX")
+        return false
+    }
+    if !exists(apk) {
+        log("APK signing reported success, but app.apk was not created")
+        return false
+    }
+    true
+}

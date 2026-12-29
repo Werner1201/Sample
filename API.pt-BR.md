@@ -6,11 +6,11 @@ O Sample é voltado a aplicativos Android cujas telas e estados são escritos em
 
 Com Blood 0.0.26, adicione a versão marcada ao workspace consumidor:
 
-~~~powershell
-blood pkg add github:Werner1201/Sample@v0.2.0 --name sample
+~~~sh
+blood pkg add github:Werner1201/Sample@v0.3.0 --name sample
 ~~~
 
-Isso instala o pacote Blood puro chamado sample, incluindo as funções geométricas descritas abaixo. O comando não instala o Android NDK, o código-fonte oficial do Blood nem o script que gera APKs. Para gerar um APK, use o arquivo completo do SDK Sample da mesma release e siga o README principal.
+O pacote puro é independente do Android. Para compilar um APK, instale a CLI conforme o [guia em português](README.pt-BR.md).
 
 ## Criar uma tela
 
@@ -60,12 +60,8 @@ A tag também fornece o pacote Blood puro chamado sample.
 
 Valores de gráfico são números inteiros, como centavos. Formatação, banco de dados e regras financeiras pertencem ao aplicativo. A string retornada por chart é um protocolo simples de geometria para consumidores que precisam das operações numéricas de desenho. A demonstração oficial do Sample renderiza controles com ui.View e Vulkan.
 
-## Compilação no Windows
+## Projeto da CLI
 
-~~~powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -App .\example\counter.blood -BloodSource C:\src\blood-v0.0.26 -Sdk C:\Android\Sdk -Ndk C:\Android\Sdk\ndk\28.2.13676358 -Compiler C:\tools\blood\bin\blood.exe
-~~~
+Use `sample new meuapp` em uma pasta gravável. O nome começa com uma letra minúscula e aceita letras ASCII minúsculas, números e sublinhados. A CLI recusa pastas existentes. No diretório criado, edite main.blood e sample.txt. A primeira linha do arquivo de configuração é um ID como dev.sample.meuapp. A segunda é o nome exibido.
 
-BloodSource precisa corresponder ao Blood 0.0.26. Por padrão, o aplicativo é example/counter.blood. A saída fica em build/android, incluindo libsample.so e sample.apk. O script roda os testes Blood na VM, verifica o símbolo ANativeActivity_onCreate, empacota o manifesto Android nativo, confere assinatura e alinhamento de 16 KB e verifica que não há DEX.
-
-Atualmente, a geração do APK tem como alvo hosts Windows x64 e aparelhos Android ARM64 com Vulkan 1.1. O SDK do aplicativo não contém Java, mas o host C oficial usa interfaces JNI do Android. O JDK é necessário para as ferramentas de assinatura do APK.
+`sample build` testa o aplicativo e cria build/app.apk. `sample run` também instala com adb install -r e inicia a NativeActivity. Mantenha build/debug.keystore para atualizar a mesma instalação de teste. Não distribua a chave. Uma assinatura de produção precisa de configuração própria.

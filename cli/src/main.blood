@@ -1,0 +1,82 @@
+namespace sample.cli
+
+fn create(home: str, name: str) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+    if !sample.android.identifier(name) {
+        log("Use a lowercase name starting with a letter. Allowed: a-z, 0-9 and underscore.")
+        return false
+    }
+    if (try std.sys.Fs.create_dir_mode(name, 493u32)) is .Err {
+        log("Could not create '$name'. Existing projects are never overwritten.")
+        return false
+    }
+    if !copy_file("$home/example/counter.blood", "$name/main.blood") { return false }
+    if !write("$name/sample.txt", "dev.sample.$name\n$name\n") || !write("$name/.gitignore", "build/\n*.keystore\n") { return false }
+    log("Created $name. Open the directory and run sample build or sample run.")
+    true
+}
+
+fn build(home: str, project: str, launch: bool) -> bool needs { std.sys.Process, std.sys.Fs, std.sys.Env, std.sys.Stdio } {
+    let config = read("$project/sample.txt").trim().split("\n")
+    if config.len() != 2 || !exists("$project/main.blood") {
+        log("Expected main.blood and sample.txt in $project")
+        return false
+    }
+    let id = config[0].trim()
+    let label = config[1].trim()
+    let xml = sample.android.manifest(read("$home/platform/android/AndroidManifest.xml"), id, label)
+    if xml == "" { log("Invalid application ID, label or SDK manifest"); return false }
+    let local = env("LOCALAPPDATA")
+    let compiler = std.sys.Env.var("SAMPLE_BLOOD") ?? "blood.exe"
+    let sdk = std.sys.Env.var("ANDROID_HOME") ?? "$local/Android/Sdk"
+    let ndk = std.sys.Env.var("ANDROID_NDK_HOME") ?? "$sdk/ndk/28.2.13676358"
+    let source = std.sys.Env.var("BLOOD_SOURCE") ?? cache_dir()
+    let out = "$project/build"
+    if !exists("$source/pkg/ui/android/host/native_activity.c") { log("Run sample setup or set BLOOD_SOURCE to Blood v0.0.26 sources"); return false }
+    if !exists("$ndk/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe") { log("Set ANDROID_NDK_HOME to the Windows NDK"); return false }
+    log("Building $id for arm64-v8a")
+    if !stage(home, project, source, out) || !write("$out/AndroidManifest.xml", xml) { log("Could not stage project"); return false }
+    let cwd = "$out/stage"
+    if !blood(compiler, ["test", "sample_app", "--engine", "vm"], cwd, ndk) { return false }
+    let lib = "$out/files/lib/arm64-v8a/libsample.so"
+    if !blood(compiler, ["build", "sample_app", "--target", "android-arm64", "--emit", "cdylib", "-o", lib.clone()], cwd, ndk) { return false }
+    let symbols = capture("$ndk/toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-nm.exe", ["-D", "--defined-only", lib.clone()])
+    if !symbols.contains(" ANativeActivity_onCreate") { log("Missing NativeActivity entry point"); return false }
+    if !package_apk(sdk, ndk, out) { return false }
+    log("APK: $out/app.apk")
+    if !launch { return true }
+    let adb = "$sdk/platform-tools/adb.exe"
+    if !run(adb, ["install", "-r", "--no-incremental", "$out/app.apk"]) { return false }
+    let result = capture(adb, ["shell", "am", "start", "-W", "-n", "$id/android.app.NativeActivity"])
+    log(result)
+    result.contains("Status: ok")
+}
+
+pub fn main() -> u8 needs { std.sys.Process, std.sys.Fs, std.sys.Env, std.sys.Stdio } {
+    let path = (try std.sys.Process.self_path()).ok() ?? ""
+    let home = (try std.path.parent_in(.Windows, path)).ok() ?? ""
+    let project = (try std.sys.Fs.resolve(".")).ok() ?? ""
+    let verb = std.sys.Env.arg(0) ?? ""
+    if verb == "--version" { log("Sample 0.3.0"); return 0 }
+    if verb == "" || verb == "--help" {
+        log("Sample 0.3.0\n  sample setup\n  sample new <name>\n  sample build\n  sample run")
+        return 0
+    }
+    if !exists("$home/platform/android/surface.blood") || project == "" {
+        log("Keep sample.exe next to the Sample SDK files.")
+        return 1
+    }
+    if verb == "setup" && std.sys.Env.arg(1).is_none() {
+        if setup() { return 0 }
+        return 1
+    }
+    if verb == "new" && std.sys.Env.arg(2).is_none() {
+        if create(home, std.sys.Env.arg(1) ?? "") { return 0 }
+        return 1
+    }
+    if (verb == "build" || verb == "run") && std.sys.Env.arg(1).is_none() {
+        if build(home, project, verb == "run") { return 0 }
+        return 1
+    }
+    log("Unknown command or unexpected arguments. See sample --help.")
+    2
+}
