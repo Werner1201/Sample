@@ -7,7 +7,7 @@ O Sample é voltado a aplicativos Android cujas telas e estados são escritos em
 Com Blood 0.0.26, adicione a versão marcada ao workspace consumidor:
 
 ~~~sh
-blood pkg add github:Werner1201/Sample@v0.3.0 --name sample
+blood pkg add github:Werner1201/Sample@v0.4.0 --name sample
 ~~~
 
 O pacote puro é independente do Android. Para compilar um APK, instale a CLI conforme o [guia em português](README.pt-BR.md).
@@ -45,7 +45,7 @@ Cada controle envia um valor Msg. O host encaminha toques por ui.android.route_w
 
 A superfície é `ui.android.Surface<Msg>`. O Sample cria a sessão em blood_android_open, entrega os eventos Android por blood_android_event e fecha o identificador generacional em blood_android_close. O exemplo atual guarda um valor u64 em um snapshot little-endian de oito bytes. O Android pode fornecer esse snapshot ao recriar a Activity. Ele serve para restaurar o estado da Activity, não como armazenamento persistente.
 
-Aplicativos com mais estado devem serializar os dados em um formato limitado e versionado e usar o mesmo contrato de snapshot. Dados duráveis de um app local first, como lançamentos financeiros ou preferências, ainda precisam de armazenamento no próprio aplicativo. Tratamento de voltar, eventos de toque, agendamento de frames, desenho do atlas de texto e superfícies Vulkan vêm do host oficial ui.android fixado pelo projeto.
+O modo persistente usa um modelo tipado e mantém os dados locais entre processos.
 
 ## Funções do pacote Blood puro
 
@@ -65,3 +65,23 @@ Valores de gráfico são números inteiros, como centavos. Formatação, banco d
 Use `sample new meuapp` em uma pasta gravável. O nome começa com uma letra minúscula e aceita letras ASCII minúsculas, números e sublinhados. A CLI recusa pastas existentes. No diretório criado, edite main.blood e sample.txt. A primeira linha do arquivo de configuração é um ID como dev.sample.meuapp. A segunda é o nome exibido.
 
 `sample build` testa o aplicativo e cria build/app.apk. `sample run` também instala com adb install -r e inicia a NativeActivity. Mantenha build/debug.keystore para atualizar a mesma instalação de teste. Não distribua a chave. Uma assinatura de produção precisa de configuração própria.
+
+## Persistência
+
+O comando `sample new notas --storage` gera um [exemplo completo](example/persistent/main.blood). A terceira linha de sample.txt seleciona `storage=json`. O modo tradicional de duas linhas continua usando u64. Os projetos persistentes usam `Model` e um `Msg` copiável.
+
+| Função | Responsabilidade |
+| --- | --- |
+| `initial() -> Model` | Iniciar um estado vazio. |
+| `draw(state: Model, mut v: ui.View<Msg>)` | Desenhar o modelo atual. |
+| `update(mut state: Model, msg: Msg)` | Aplicar uma ação normal. |
+| `encode(state: Model) -> str` | Gerar JSON determinístico só com os campos duráveis. |
+| `decode(payload: str) -> Option<Model>` | Validar tipos, versões e limites da aplicação. Retornar .None para dados inválidos. |
+| `storage_action(msg: Msg) -> u8` | 0 atualiza o modelo, 1 grava um backup e 2 restaura. Solicite confirmação antes de enviar 2. |
+| `storage_notice(mut state: Model, code: u8)` | 1 indica backup salvo, 2 restauração concluída, 3 erro de leitura ou gravação e 4 falha na restauração. |
+
+O pacote `sample.storage` aceita um documento UTF-8 de até 1 MiB. O formato 2 contém version, app e data. No formato 1, payload continha JSON serializado como texto. O leitor migra o formato 1 após validar o identificador e o conteúdo. O formato interno dos dados é responsabilidade do aplicativo. Não existe migração automática de bancos SQLite ou de snapshots da versão 0.3.
+
+A NativeActivity fornece os diretórios do Android. O arquivo privado sample.json só é substituído após uma alteração durável validada. Se a leitura inicial falhar, as gravações comuns ficam bloqueadas. Uma restauração confirmada pode recuperar o app. O backup manual sample-backup.json é separado. O comando export copia o último backup salvo, não uma leitura em tempo real. O comando import substitui apenas esse backup. Ambas as operações usam ADB e respeitam ANDROID_SERIAL.
+
+As funções initial e decode podem solicitar `needs { std.sys.Clock }`. A CLI prepara o suporte para a NativeActivity do Blood 0.0.26 durante o build. O SDK não ativa o bsqlite. No teste isolado em Android ARM64 com tradução, a biblioteca compilou, mas a gravação não foi concluída. Ainda é necessário investigar em aparelhos físicos.

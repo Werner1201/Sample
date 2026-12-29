@@ -1,0 +1,93 @@
+namespace sample.storage
+
+/// The limit applies to the whole UTF-8 file, including its schema and owner.
+pub const MAX_BYTES: u64 = 1048576u64
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+priv struct Document {
+    version: u32
+    app: str
+    data: std.json.Value
+}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+priv struct Legacy {
+    version: u32
+    app: str
+    payload: str
+}
+
+pub struct Loaded {
+    pub payload: str
+    pub migrated: bool
+}
+
+/// Format 1 escaped the payload as text. Format 2 stores JSON directly.
+pub fn pack(app: str, payload: str) -> Option<str> {
+    if app == "" || payload.len() > MAX_BYTES { return .None }
+    let .Ok(data) = (try std.json.decode<std.json.Value>(payload)) else { return .None }
+    let text = std.json.encode(Document { version: 2u32, app: app.clone(), data: move data })
+    if text.len() > MAX_BYTES { return .None }
+    .Some(move text)
+}
+
+pub fn unpack(app: str, text: str) -> Option<Loaded> {
+    if app == "" || text.len() > MAX_BYTES { return .None }
+    if (try std.json.decode<Document>(text)) is .Ok(doc) {
+        if doc.version != 2 || doc.app != app { return .None }
+        return .Some(Loaded { payload: std.json.encode(doc.data), migrated: false })
+    }
+    let .Ok(old) = (try std.json.decode<Legacy>(text)) else { return .None }
+    if old.version != 1 || old.app != app || pack(app, old.payload).is_none() { return .None }
+    .Some(Loaded { payload: old.payload.clone(), migrated: true })
+}
+
+pub fn load(path: str, app: str) -> Option<Loaded> needs { std.sys.Fs } {
+    // Bound the actual read, independent of platform-specific stat layouts.
+    let fd = std.sys.Fs.open(path, .ReadNonBlockNoFollow) catch { _ => return .None }
+    defer std.sys.Fs.close_quiet(move fd)
+    let bytes = std.bytes.Bytes.new()
+    loop {
+        let remaining = MAX_BYTES + 1u64 - bytes.len()
+        let .Ok(n) = (try std.sys.Fs.read_some_max(fd, mut bytes, remaining)) else { return .None }
+        if bytes.len() > MAX_BYTES { return .None }
+        if n == 0 { break }
+    }
+    let .Ok(text) = (try std.bytes.to_str(bytes.view_of())) else { return .None }
+    unpack(app, text)
+}
+
+pub fn save(path: str, app: str, payload: str) -> bool needs { std.sys.Fs } {
+    let .Some(text) = pack(app, payload) else { return false }
+    (try std.sys.Fs.write_atomic(path, std.bytes.of_str(text).view_of())) is .Ok(_)
+}
+
+test "data round trip preserves cents and unicode" {
+    let data = "{\"label\":\"Pão\",\"amount\":9007199254740993}"
+    let .Some(text) = pack("demo", data) else { assert false; return }
+    let .Some(doc) = unpack("demo", text) else { assert false; return }
+    assert doc.payload == data
+    assert !doc.migrated
+    assert unpack("other", text).is_none()
+}
+
+test "reject broken, future and foreign inputs" {
+    assert pack("demo", "{").is_none()
+    assert unpack("demo", "{}").is_none()
+    assert unpack("demo", "{\"app\":\"demo\",\"version\":2,\"data\":0,\"extra\":1}").is_none()
+    assert unpack("demo", "{\"app\":\"demo\",\"version\":3,\"data\":0}").is_none()
+    assert unpack("demo", "{\"app\":\"other\",\"version\":1,\"payload\":\"1\"}").is_none()
+    assert unpack("demo", "{\"app\":\"demo\",\"version\":1,\"payload\":\"oops\"}").is_none()
+}
+
+test "migrate once without changing the app payload" {
+    let .Some(old) = unpack("demo", "{\"version\":1,\"app\":\"demo\",\"payload\":\"[42]\"}") else { assert false; return }
+    assert old.migrated
+    assert old.payload == "[42]"
+    let .Some(text) = pack("demo", old.payload) else { assert false; return }
+    let .Some(current) = unpack("demo", text) else { assert false; return }
+    assert !current.migrated
+    assert current.payload == old.payload
+}

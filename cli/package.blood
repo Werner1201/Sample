@@ -1,8 +1,8 @@
 Package {
     name: "sample.cli"
-    version: "0.3.0"
+    version: "0.4.0"
     entry: "sample.cli.main"
     src: "src"
-    deps: [Dep { name: "sample.android" }]
+    deps: [Dep { name: "sample.android" }, Dep { name: "sample.storage", caps: [.Fs] }]
     caps: [.Fs, .Process, .Env, .Stdio]
 }

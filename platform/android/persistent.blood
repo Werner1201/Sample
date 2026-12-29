@@ -1,0 +1,135 @@
+namespace sample_app
+
+priv const OWNER: str = "SAMPLE_APPLICATION_ID"
+
+priv struct Screen {
+    model: Model
+    action: u8 = 0u8
+    changed: bool = false
+}
+
+priv struct Session {
+    surface: ui.android.Surface<Msg>
+    screen: Screen
+    file: str
+    backup: str
+    saved: str
+    blocked: bool
+}
+
+priv fn on(mut s: Screen, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    s.action = storage_action(msg)
+    s.changed = true
+    if s.action == 0 { update(mut s.model, msg) }
+    move cmds
+}
+
+priv fn render(s: Screen, mut v: ui.View<Msg>) {
+    draw(s.model, mut v)
+}
+
+priv fn restore_model(mut s: Session, path: str, importing: bool) -> bool needs { std.sys.Fs, std.sys.Clock } {
+    if path == "" { return false }
+    let .Some(doc) = sample.storage.load(path, OWNER) else { return false }
+    let .Some(model) = decode(doc.payload) else { return false }
+    let canonical = encode(model)
+    if importing || doc.migrated {
+        if s.file == "" || !sample.storage.save(s.file, OWNER, canonical) { return false }
+    }
+    s.screen.model = move model
+    s.saved = move canonical
+    s.blocked = false
+    true
+}
+
+priv fn open_session(dir: str, external: str) -> Session needs { std.sys.Fs, std.sys.Clock } {
+    let model = initial()
+    let saved = encode(model)
+    let file = if dir == "" { "" } else { "$dir/sample.json" }
+    let backup = if external == "" { "" } else { "$external/sample-backup.json" }
+    let session = Session {
+        surface: ui.android.Surface.new<Msg>(512u64, .Dark),
+        screen: Screen { model: move model },
+        file: file.clone(), backup: move backup, saved: move saved, blocked: true
+    }
+    // NativeActivity supplies the existing private files directory.
+    if dir != "" {
+        if (try std.sys.Fs.exists(file)) is .Ok(present) {
+            if present { let _ = restore_model(mut session, file, false) }
+            else { session.blocked = false }
+        }
+    }
+    if session.blocked { storage_notice(mut session.screen.model, 3u8) }
+    session
+}
+
+priv fn commit(mut s: Session) needs { std.sys.Fs, std.sys.Clock } {
+    s.screen.changed = false
+    let action = s.screen.action
+    s.screen.action = 0
+    if action == 2 {
+        let path = s.backup.clone()
+        let ok = restore_model(mut s, path, true)
+        storage_notice(mut s.screen.model, if ok { 2u8 } else { 4u8 })
+        return
+    }
+    if action == 1 {
+        let ok = !s.blocked && s.backup != "" && sample.storage.save(s.backup, OWNER, s.saved)
+        storage_notice(mut s.screen.model, if ok { 1u8 } else { 3u8 })
+        return
+    }
+    let next = encode(s.screen.model)
+    if next == s.saved { return }
+    if !s.blocked && decode(next).is_some() && sample.storage.save(s.file, OWNER, next) {
+        s.saved = move next
+        return
+    }
+    if decode(s.saved) is .Some(old) { s.screen.model = move old }
+    storage_notice(mut s.screen.model, 3u8)
+}
+
+@export("blood_android_open")
+pub fn open_surface(dir: [u8], external: [u8]) -> u64 {
+    let path = (try std.bytes.to_str(dir)).ok() ?? ""
+    let backup = (try std.bytes.to_str(external)).ok() ?? ""
+    let session = provide { std.sys.SystemFs, std.sys.Clock.Live } { open_session(path, backup) }
+    match std.hot.try_box_new(move session) {
+        .Ok(handle) => handle
+        .Err(_) => 0u64
+    }
+}
+
+@export("blood_android_close")
+pub fn close_surface(handle: u64) -> bool {
+    std.hot.try_box_drop<Session>(handle)
+}
+
+@export("blood_android_event")
+pub fn event(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now: u64, reduce_motion: bool, text: [u8]) -> u32 {
+    let _ = reduce_motion
+    let _ = text
+    let session = match std.hot.try_box_take<Session>(handle) {
+        .Some(value) => move value
+        .None => { return 0u32 }
+    }
+    let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now }
+    ui.android.route_with(mut session.surface.inner.window, mut session.screen, ev, render, on)
+    if session.screen.changed {
+        provide { std.sys.SystemFs, std.sys.Clock.Live } { commit(mut session) }
+        // Storage notices and restore results arrive after the UI event was routed.
+        session.surface.inner.window.invalidate()
+    }
+    provide { ui.WindowHost } {
+        session.surface.frame_with(session.screen, handle, render)
+    }
+    let flags = session.surface.requests(0u32, false)
+    std.hot.box_put(handle, move session)
+    flags
+}
+
+@export("blood_android_snapshot")
+pub fn snapshot_surface(handle: u64, mut out: [u8]) -> u64 {
+    let _ = handle
+    let _ = out.len()
+    0u64
+}

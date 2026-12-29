@@ -1,0 +1,3 @@
+dev.sample.persist
+Sample Storage
+storage=json

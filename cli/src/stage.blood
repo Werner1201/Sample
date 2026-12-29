@@ -22,7 +22,7 @@ fn copy_tree(src: str, dest: str) -> bool needs { std.sys.Fs, std.sys.Stdio } {
     true
 }
 
-fn stage(home: str, project: str, source: str, out: str) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+fn stage(home: str, project: str, source: str, out: str, persistent: bool, id: str) -> bool needs { std.sys.Fs, std.sys.Stdio } {
     let work = "$out/stage"
     let app = "$work/app"
     let ui = "$source/pkg/ui"
@@ -40,7 +40,8 @@ fn stage(home: str, project: str, source: str, out: str) -> bool needs { std.sys
         if !write(marker, source) { return false }
     }
     let members = "Workspace { members: [\"app\", \"kit\", \"pkg/abi\", \"pkg/color\", \"pkg/gpu\", \"pkg/motion\", \"pkg/verify\", \"pkg/ui\", \"pkg/ui/android\", \"pkg/ui/authority\", \"pkg/ui/doc\", \"pkg/ui/handoff\", \"pkg/ui/render_plan\", \"pkg/ui/tokens\"] }\n"
-    if !write("$work/workspace.blood", members) { return false }
+    let workspace = if persistent { std.text.replace(members, "\"kit\",", "\"kit\", \"storage\",") } else { members.clone() }
+    if !write("$work/workspace.blood", workspace) { return false }
     if !copy_file("$home/package.blood", "$work/kit/package.blood") { return false }
     if !copy_tree("$home/native", "$work/kit/native") { return false }
     for name in ["package.blood", "surface.blood", "widgets.blood"] {
@@ -49,6 +50,7 @@ fn stage(home: str, project: str, source: str, out: str) -> bool needs { std.sys
     if !copy_file("$project/main.blood", "$app/main.blood") { return false }
     if !copy_file("$ui/android/AndroidApp.h", "$app/android/AndroidApp.h") { return false }
     if !copy_tree("$ui/android/host", "$app/android/host") { return false }
+    if persistent && !stage_storage(home, work, id) { return false }
     if !copy_file("$ui/mac/ui_types.h", "$app/mac/ui_types.h") { return false }
     let .Ok(headers) = (try std.sys.Fs.list(ui)) else { return false }
     for header in headers {

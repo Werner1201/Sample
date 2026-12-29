@@ -7,7 +7,7 @@ Sample targets Android apps whose screens and state are written in Blood. It bui
 From Blood 0.0.26, add the tagged package to the consumer workspace:
 
 ~~~sh
-blood pkg add github:Werner1201/Sample@v0.3.0 --name sample
+blood pkg add github:Werner1201/Sample@v0.4.0 --name sample
 ~~~
 
 The pure package is independent of Android. To compile an APK, install the CLI as shown in the [README](README.md).
@@ -45,7 +45,7 @@ Each control carries a Msg value. The host routes pointer events through ui.andr
 
 The surface is `ui.android.Surface<Msg>`. Sample creates it from blood_android_open, delivers Android host events through blood_android_event, and closes its generational handle through blood_android_close. The current demo stores one u64 state value in an eight-byte little-endian snapshot. Android may provide that snapshot when recreating the Activity. It is saved instance state, not durable application storage.
 
-Apps with larger state should serialize their own data with a bounded, versioned format and pass it through the same snapshot contract. Persistent local-first data such as a ledger or preferences still needs an app-level storage solution. Android back handling, touch routing, frame scheduling, text atlas drawing, and Vulkan surfaces come from the pinned official ui.android host.
+Persistent mode uses a typed model and retains data across processes.
 
 ## Pure package helpers
 
@@ -65,3 +65,23 @@ Chart values are integer units such as cents. Formatting, database access, and d
 Use `sample new myapp` in a writable directory. Names begin with a lowercase letter and accept lowercase ASCII letters, numbers and underscores. The CLI refuses existing directories. Edit main.blood and sample.txt in the new directory. The first configuration line is an application ID such as dev.sample.myapp. The second is the display name.
 
 `sample build` tests the app and creates build/app.apk. `sample run` also installs with adb install -r and starts the NativeActivity. Keep build/debug.keystore to update the same test installation. Never distribute the key. Production signing requires a separate setup.
+
+## Persistence
+
+Run `sample new notes --storage` for a [complete example](example/persistent/main.blood). The third line of sample.txt selects `storage=json`. Two-line projects keep the u64 interface. Persistent screens use a typed `Model` and a copyable `Msg`.
+
+| Function | Contract |
+| --- | --- |
+| `initial() -> Model` | Start an empty model. |
+| `draw(state: Model, mut v: ui.View<Msg>)` | Render the current model. |
+| `update(mut state: Model, msg: Msg)` | Apply a normal action. |
+| `encode(state: Model) -> str` | Return deterministic JSON for durable fields only. |
+| `decode(payload: str) -> Option<Model>` | Check types, application versions and bounds. Return .None on invalid data. |
+| `storage_action(msg: Msg) -> u8` | 0 updates the model, 1 saves a backup and 2 restores it. Ask for confirmation before sending 2. |
+| `storage_notice(mut state: Model, code: u8)` | 1 means backup saved, 2 restored, 3 read or write error and 4 restore failed. |
+
+The `sample.storage` package handles UTF-8 documents up to 1 MiB. Format 2 contains version, app and data. Format 1 stored JSON text in payload. The reader upgrades format 1 after checking the app ID and validating the payload. Each app owns its inner schema. Existing SQLite databases and 0.3 activity snapshots are not automatically imported.
+
+NativeActivity supplies both directories. Sample replaces private sample.json atomically after a validated durable change. A failed initial read blocks ordinary writes until recovery. Confirmed restore can recover the app. A manual backup uses a separate sample-backup.json file. Export copies the last saved backup, which can be older than the live data. Import replaces only that backup. Both commands use ADB and respect ANDROID_SERIAL.
+
+The initial and decode functions may request `needs { std.sys.Clock }`. The CLI adapts the staged Blood 0.0.26 NativeActivity host during the build. This SDK does not enable bsqlite. An isolated ARM64 build compiled, but its write failed under Android ARM translation. Physical device validation is still needed.

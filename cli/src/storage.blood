@@ -1,0 +1,64 @@
+namespace sample.cli
+
+/// Adapt only staged copies of the pinned NativeActivity ABI. The Android OS supplies
+/// both paths. Never construct the app's private directory from a package name.
+fn stage_storage(home: str, work: str, id: str) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+    let app = "$work/app"
+    if !copy_tree("$home/storage/src", "$work/storage/src") { return false }
+    if !copy_file("$home/storage/package.blood", "$work/storage/package.blood") { return false }
+    let pkg = read("$app/package.blood")
+    let dep = "Dep { name: \"sample.storage\", caps: [.Fs] },"
+    if !write("$app/package.blood", std.text.replace(pkg, "deps: [", "deps: [\n        $dep")) { return false }
+
+    let header = "$app/android/AndroidApp.h"
+    let host = "$app/android/host/native_activity.c"
+    let signature = "blood_android_open(const uint8_t *snapshot, size_t snapshot_len)"
+    let call = "blood_android_open(ss, ss_len)"
+    let h = read(header)
+    let c = read(host)
+    if !h.contains(signature) || !c.contains(call) {
+        log("The NativeActivity ABI changed. Use Blood 0.0.26.")
+        return false
+    }
+    let new_sig = "blood_android_open(const char *dir, size_t len, const char *external, size_t external_len)"
+    let internal = "host->activity->internalDataPath"
+    let external = "host->activity->externalDataPath"
+    let new_call = "blood_android_open($internal, $internal ? strlen($internal) : 0, $external, $external ? strlen($external) : 0)"
+    if !write(header, std.text.replace(h, signature, new_sig)) { return false }
+    if !write(host, std.text.replace(c, call, new_call)) { return false }
+    let surface = read("$home/platform/android/persistent.blood")
+    if !surface.contains("SAMPLE_APPLICATION_ID") { return false }
+    write("$app/surface.blood", std.text.replace(surface, "SAMPLE_APPLICATION_ID", id))
+}
+
+/// Transfer only the explicit backup, never the private live file.
+fn transfer(project: str, verb: str, path: str, flag: str) -> bool needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    let cfg = read("$project/sample.txt").trim().split("\n")
+    if cfg.len() != 3 || cfg[2].trim() != "storage=json" || !sample.android.application_id(cfg[0].trim()) {
+        log("This project needs storage=json in sample.txt")
+        return false
+    }
+    if !path.ends_with(".json") || path.starts_with("-") {
+        log("Specify a JSON file path.")
+        return false
+    }
+    let id = cfg[0].trim()
+    let local = env("LOCALAPPDATA")
+    let sdk = std.sys.Env.var("ANDROID_HOME") ?? "$local/Android/Sdk"
+    let adb = "$sdk/platform-tools/adb.exe"
+    let backup = "/sdcard/Android/data/$id/files/sample-backup.json"
+    if verb == "export" {
+        if flag != "" || exists(path) { log("Choose a new destination file."); return false }
+        if !run(adb, ["pull", backup.clone(), path.clone()]) { log("Save a backup inside the app first."); return false }
+        if sample.storage.load(path, id).is_none() { log("Invalid backup file."); return false }
+        log("Exported $path")
+        return true
+    }
+    if flag != "--replace-backup" { log("Import replaces the device backup. Pass --replace-backup to confirm."); return false }
+    if sample.storage.load(path, id).is_none() { log("Invalid backup or application ID."); return false }
+    let pending = "$backup.pending"
+    if !run(adb, ["push", path.clone(), pending.clone()]) { return false }
+    if !run(adb, ["shell", "mv", pending, backup]) { return false }
+    log("Backup staged. Confirm Restore inside the app to apply it.")
+    true
+}

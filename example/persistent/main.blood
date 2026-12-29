@@ -1,0 +1,63 @@
+namespace sample_app
+
+@derive(Copy, Eq)
+enum Msg { Add, Backup, Restore, Confirm, Cancel }
+
+struct Model {
+    count: u64 = 0
+    notice: u8 = 0
+    confirm: bool = false
+}
+
+fn initial() -> Model { Model {} }
+fn encode(state: Model) -> str { std.json.encode(state.count) }
+
+fn decode(payload: str) -> Option<Model> {
+    let .Ok(count) = (try std.json.decode<u64>(payload)) else { return .None }
+    .Some(Model { count })
+}
+
+fn storage_action(msg: Msg) -> u8 {
+    match msg { .Backup => 1u8, .Confirm => 2u8, _ => 0u8 }
+}
+
+fn storage_notice(mut state: Model, code: u8) {
+    state.notice = code
+    state.confirm = false
+}
+
+fn update(mut state: Model, msg: Msg) {
+    state.notice = 0
+    state.confirm = msg is .Restore
+    if msg is .Add && state.count < std.u64.MAX { state.count += 1 }
+}
+
+fn draw(state: Model, mut v: ui.View<Msg>) {
+    let message = match state.notice {
+        1 => "Backup saved"
+        2 => "Restored"
+        3 => "Storage error"
+        4 => "Restore failed"
+        _ => "Local counter"
+    }
+    page(mut v) { mut v =>
+        heading(mut v, "message", message)
+        metric(mut v, "count", "${state.count}")
+        if state.confirm {
+            primary(mut v, "confirm", "Replace with backup", .Confirm)
+            secondary(mut v, "cancel", "Cancel", .Cancel)
+        } else {
+            primary(mut v, "add", "Add 1", .Add)
+            secondary(mut v, "backup", "Save backup", .Backup)
+            secondary(mut v, "restore", "Restore", .Restore)
+        }
+    }
+}
+
+test "the counter persists without transient state" {
+    let state = initial()
+    update(mut state, .Add)
+    update(mut state, .Restore)
+    assert encode(state) == "1"
+    assert decode("-1").is_none()
+}

@@ -11,7 +11,7 @@ Build local-first Android apps in [Blood](https://github.com/anomalyco/blood). S
 
 A tap travels from Android’s `NativeActivity` to a Blood message. Your update function returns the next state, and [ui.android](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/ui/android) draws the screen with Vulkan. The APK contains native ARM64 code. It ships without a WebView, HTML, JavaScript or DEX.
 
-> **Experimental · v0.3.0** — The counter is a working example of one screen. Its state fits in a single `u64`. Android can restore that value when it recreates the activity. Durable storage for user data is still on the roadmap.
+> **Experimental · v0.4.0** — Existing projects keep the simple counter. Use `sample new notes --storage` to start with typed state, private JSON storage and backup recovery.
 
 ## A screen in Blood
 
@@ -61,6 +61,7 @@ The CLI is written in Blood. Install it from the tagged source archive without c
 | --- | --- |
 | `sample` | State snapshots, scaling and chart geometry |
 | `sample.android` | Project validation and Android manifest generation |
+| `sample.storage` | Versioned JSON documents, atomic writes and migration |
 | `sample.cli` | Project creation, compilation, signing and ADB launch |
 
 **Prerequisites** — Windows x64 with [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), the standard library, Clang, lld-link, MSVC and the Windows SDK to [build Blood programs on Windows](https://github.com/anomalyco/blood/blob/v0.0.26/docs/windows-bootstrap.md). Install JDK 21 on PATH, Android SDK Platform 35, Build Tools 35.0.0, platform-tools and NDK r28c. Set `ANDROID_HOME` and `ANDROID_NDK_HOME` for nonstandard paths.
@@ -68,7 +69,7 @@ The CLI is written in Blood. Install it from the tagged source archive without c
 Run these commands in a fresh folder using Windows Command Prompt (cmd.exe). For the last line, connect an ARM64 Android 9+ device with Vulkan 1.1 or a compatible emulator.
 
 ```bat
-curl.exe -fL https://github.com/Werner1201/Sample/archive/refs/tags/v0.3.0.tar.gz -o sample-src.tar.gz
+curl.exe -fL https://github.com/Werner1201/Sample/archive/refs/tags/v0.4.0.tar.gz -o sample-src.tar.gz
 mkdir sample-sdk
 tar.exe -xf sample-src.tar.gz -C sample-sdk --strip-components 1
 cd sample-sdk
@@ -87,13 +88,26 @@ The PATH change lasts for this terminal. For permanent use, add the sample-sdk f
 
 Edit `main.blood` and the two lines of `sample.txt` (application ID and display name). Build creates `build/app.apk` and a local debug key. Run rebuilds, installs and launches the app. Set `ANDROID_SERIAL` to select one of several devices. See the [API](API.md).
 
+## Local data
+
+```bat
+sample new notes --storage
+cd notes
+sample run
+```
+
+In the [persistent example](example/persistent/main.blood), tap **Add 1**, close the app and open it again. The value stays on the device. To copy it to your computer, tap **Save backup** and run `sample export notes.backup.json`. To send a file back, run `sample import notes.backup.json --replace-backup`. The active state changes only after you confirm **Restore** in the app.
+
+JSON has no application-level encryption. The backup lives in the app-specific external directory and is removed on uninstall. Keep a safe copy off the device. Documents are limited to 1 MiB and I/O is synchronous. See the [persistence contract](API.md#persistence).
+
 ## Use the core in a Blood project
 
 Run the following in an existing Blood project. [Blood resolves third-party packages from Git tags](https://github.com/anomalyco/blood/blob/v0.0.26/docs/guide/packages.md). Commit the resulting `package.lock` with your project.
 
 ```sh
-blood pkg add github:Werner1201/Sample@v0.3.0 --name sample
-blood pkg add github:Werner1201/Sample@v0.3.0 --path android --name sample.android
+blood pkg add github:Werner1201/Sample@v0.4.0 --name sample
+blood pkg add github:Werner1201/Sample@v0.4.0 --path android --name sample.android
+blood pkg add github:Werner1201/Sample@v0.4.0 --path storage --name sample.storage --caps Fs
 ```
 
 ```blood
@@ -108,8 +122,8 @@ This imports the pure `sample` package for state snapshots, scaling and chart la
 
 | Priority | Work | How we will evaluate it |
 | --- | --- | --- |
-| 1 · Local data | Compare Blood’s SQLite implementation with Android SQLite through the native host. Add migrations, export and recovery. | Save a record offline, kill the process, upgrade the schema and restore an export without losing data. |
-| 2 · Everyday screens | Replace the single integer with typed state. Add navigation, lists, editable fields and keyboard handling. | Complete a multi-screen edit with Back, rotation and process recreation. |
+| 1 · Local data | Evaluate transactional storage for larger datasets and move writes off the UI thread. | Measure write latency, recovery from interruption and migrations against representative test data. |
+| 2 · Everyday screens | Add navigation, lists, editable fields and keyboard handling. | Complete a multi-screen edit with Back, rotation and process recreation. |
 | 3 · Accessibility | Explore the upstream accessibility bridge and Android platform alternatives. | Check screen-reader labels, focus order, large text and reduced motion on a physical device. |
 | 4 · Performance | Aim for the responsiveness of a native Blood program. Compare equivalent workloads on the same device. | Publish cold-start time, frame times, peak memory and APK size with reproducible tests. No performance parity has been measured yet. |
 | 5 · Portability | Evaluate a non-Vulkan fallback, Linux builds and more Android ABIs. | Track which device and toolchain combinations pass rendering and touch tests. |
