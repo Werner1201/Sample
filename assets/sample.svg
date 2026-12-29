@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Sample — a blood specimen on a smartphone-shaped glass slide</title>
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#c9f6ff"/>
+      <stop offset=".38" stop-color="#84dfec"/>
+      <stop offset=".75" stop-color="#64d4e5"/>
+      <stop offset="1" stop-color="#a5eff8"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#00b5d1"/>
+      <stop offset=".15" stop-color="#b4ffff"/>
+      <stop offset=".25" stop-color="#00d6e5"/>
+      <stop offset=".85" stop-color="#00bad9"/>
+      <stop offset="1" stop-color="#65ffff"/>
+    </linearGradient>
+    <linearGradient id="blood" x1=".2" y1="0" x2=".7" y2="1">
+      <stop stop-color="#ff142d"/>
+      <stop offset=".45" stop-color="#d10018"/>
+      <stop offset="1" stop-color="#8e0016"/>
+    </linearGradient>
+    <linearGradient id="glint" x1="0" y1="1" x2=".75" y2="0">
+      <stop stop-color="#ff4761"/>
+      <stop offset=".58" stop-color="#fff"/>
+      <stop offset="1" stop-color="#ff8494"/>
+    </linearGradient>
+    <clipPath id="face">
+      <rect x="72" y="18" width="110" height="216" rx="15"/>
+    </clipPath>
+  </defs>
+  <g transform="rotate(15 128 128)">
+    <rect x="68" y="14" width="120" height="228" rx="20" fill="#061c3b" stroke="#c9f6ff" stroke-width="1.5"/>
+    <rect x="72" y="18" width="112" height="220" rx="16" fill="url(#edge)"/>
+    <rect x="72" y="18" width="110" height="216" rx="15" fill="url(#glass)" stroke="#efffff" stroke-width="1.2"/>
+    <rect x="79" y="37" width="96" height="32" rx="6" fill="#effaff" fill-opacity=".62" stroke="white" stroke-width="1"/>
+    <path d="M158 45h10m-10 8h10m-10 8h10" stroke="#133254" stroke-width="2.5"/>
+    <g clip-path="url(#face)" fill="#fff">
+      <path d="M100 15h10L70 110V86Z" opacity=".72"/>
+      <path d="M110 15h9l-49 120v-25Z" opacity=".26"/>
+      <path d="M185 140v24l-39 72h-15Z" opacity=".51"/>
+      <path d="M185 164v14l-30 58h-9Z" opacity=".24"/>
+    </g>
+    <rect x="114" y="25" width="26" height="5" rx="2.5" fill="#061c3b"/>
+    <rect x="108" y="222" width="38" height="4" rx="2" fill="#fff"/>
+    <rect x="81" y="82" width="92" height="92" rx="13" fill="#f5ffff" fill-opacity=".15" stroke="#f5ffff" stroke-width="1.7"/>
+    <circle cx="127" cy="128" r="39" fill="url(#blood)"/>
+    <path d="M158 108a36.8 36.8 0 0 1-53 49c34 9 59-22 53-49Z" fill="#680019" opacity=".85"/>
+    <path d="M94 131c-3-20 13-38 31-38 4 0 6 2 4 3-15 5-26 17-32 35-1 3-3 3-3 0Z" fill="url(#glint)"/>
+  </g>
+</svg>

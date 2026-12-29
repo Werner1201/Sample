@@ -1,6 +1,9 @@
-# Sample
+<p align="center">
+  <img src="assets/sample.svg" width="148" height="148" alt="A circular blood sample on a smartphone-shaped microscope slide">
+</p>
+<h1 align="center">Sample</h1>
 
-**A Blood Android Native UI Framework**
+<p align="center"><strong>A Blood Android Native UI Framework</strong></p>
 
 **English** · [Português do Brasil](README.pt-BR.md) · [API](API.md) · [Roadmap](#roadmap) · [Build status](https://github.com/Werner1201/Sample/actions/workflows/android.yml)
 
