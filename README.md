@@ -15,7 +15,11 @@ A tap travels from Android’s `NativeActivity` to a Blood message. Your update 
 
 ## A screen in Blood
 
-This is the [counter](example/counter.blood) without its test. The same `update` function can be tested on the desktop without starting an emulator.
+The [counter](example/counter.blood) starts at zero. Each tap sends a message to `update`, which you can test on the desktop without an emulator.
+
+<table>
+<tr>
+<td valign="middle" width="70%">
 
 ```blood
 namespace sample_app
@@ -40,7 +44,14 @@ fn update(count: u64, msg: Msg) -> u64 {
 }
 ```
 
-Tap **Somar 1** twice to see 2, then **Zerar** to return to 0. Change the labels or add a message to try your own interaction.
+</td>
+<td align="center" valign="middle" width="30%">
+  <img src="assets/counter.svg" width="220" alt="Android counter showing 2 after two taps on Somar 1, with a Zerar button below">
+</td>
+</tr>
+</table>
+
+Tap **Somar 1** twice to match the preview, then **Zerar** to return to zero. The preview is a vector recreation of the emulator screenshot.
 
 ## Create, build and run from the terminal
 

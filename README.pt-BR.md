@@ -15,7 +15,11 @@ Quando alguém toca na tela, a `NativeActivity` do Android envia um evento que v
 
 ## Uma tela em Blood
 
-Este é o [contador](example/counter.blood) sem o teste. Você pode testar a mesma função `update` no computador sem iniciar um emulador.
+O [contador](example/counter.blood) começa em zero. Cada toque envia uma mensagem para `update`, função que você pode testar no computador sem iniciar um emulador.
+
+<table>
+<tr>
+<td valign="middle" width="70%">
 
 ```blood
 namespace sample_app
@@ -40,7 +44,14 @@ fn update(count: u64, msg: Msg) -> u64 {
 }
 ```
 
-Toque duas vezes em **Somar 1** para ver o número 2. Toque em **Zerar** para voltar a 0. Para experimentar, altere os rótulos ou adicione uma ação.
+</td>
+<td align="center" valign="middle" width="30%">
+  <img src="assets/counter.svg" width="220" alt="Contador Android marcando 2 após dois toques em Somar 1, com o botão Zerar abaixo">
+</td>
+</tr>
+</table>
+
+Toque duas vezes em **Somar 1** para chegar ao valor da prévia e depois em **Zerar** para voltar a zero. A prévia reproduz em vetor a captura do emulador.
 
 ## Criar, compilar e executar pelo terminal
 
