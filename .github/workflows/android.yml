@@ -26,7 +26,7 @@ jobs:
           import os, pathlib, re, subprocess
           for name in subprocess.check_output(["git", "ls-files"], text=True).splitlines():
               path = pathlib.Path(name)
-              assert name in {"example/persistent/sample.txt", "LICENSE", ".gitattributes", ".gitignore", "assets/sample.svg", "assets/counter.svg"} or path.suffix in {".blood", ".xml", ".md", ".yml"}, name
+              assert name in {"example/forms/sample.txt", "platform/android/sample_editor.h", "example/persistent/sample.txt", "LICENSE", ".gitattributes", ".gitignore", "assets/sample.svg", "assets/counter.svg"} or path.suffix in {".blood", ".xml", ".md", ".yml"}, name
               assert "\0" not in path.read_text(encoding="utf8"), name
           for name in ["package.blood", "android/package.blood", "cli/package.blood", "storage/package.blood"]:
               if os.environ["GITHUB_REF_TYPE"] == "tag":
@@ -74,6 +74,10 @@ jobs:
           sample.exe new saved --storage || exit /b 1
           cd saved
           ..\sample.exe build || exit /b 1
+          cd ..
+          sample.exe new contacts --forms || exit /b 1
+          cd contacts
+          ..\sample.exe build || exit /b 1
 
       - name: Check native APK and application ID
         shell: python
@@ -89,6 +93,10 @@ jobs:
           assert b"dev.sample.saved" in subprocess.check_output([aapt, "dump", "badging", saved])
           assert not any(name.endswith(".dex") for name in zipfile.ZipFile(saved).namelist())
 
+          forms = pathlib.Path(os.environ["RUNNER_TEMP"]) / "sdk/contacts/build/app.apk"
+          assert b"dev.sample.contacts" in subprocess.check_output([aapt, "dump", "badging", forms])
+          assert not any(name.endswith(".dex") for name in zipfile.ZipFile(forms).namelist())
+
       - name: Import public packages from a clean Blood project
         if: github.event_name == 'push'
         shell: python
@@ -98,7 +106,7 @@ jobs:
           with tempfile.TemporaryDirectory() as folder:
               os.chdir(folder)
               pathlib.Path("package.blood").write_text('Package { name: "consumer" }\n')
-              pathlib.Path("main.blood").write_text('namespace consumer\ntest "import" { assert sample.position(25, 0, 100, 200) == 50; assert sample.android.application_id("dev.sample.counter"); assert sample.storage.pack("dev.sample.counter", "42").is_some() }\n')
+              pathlib.Path("main.blood").write_text('namespace consumer\ntest "import" { assert sample.money_cents("12,34", 9999) == .Some(1234u64); assert sample.position(25, 0, 100, 200) == 50; assert sample.android.application_id("dev.sample.counter"); assert sample.storage.pack("dev.sample.counter", "42").is_some() }\n')
               for name, path in [("sample", []), ("sample.android", ["--path", "android"]), ("sample.storage", ["--path", "storage", "--caps", "Fs"])]:
                   subprocess.run(["blood.exe", "pkg", "add", "github:Werner1201/Sample@" + ref, "--name", name] + path, check=True)
               subprocess.run(["blood.exe", "test", "--engine", "vm"], check=True)
@@ -118,8 +126,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$TAG" --verify-tag --title "Sample $TAG" --notes "Versioned local JSON storage, typed state and backup transfers for native Blood apps. Build sample.cli.main with Blood 0.0.26, then use sample setup, new, build and run. Install the pure package with \`blood pkg add github:Werner1201/Sample@$TAG --name sample\`.
+          gh release create "$TAG" --verify-tag --title "Sample $TAG" --notes "Native Android text and number input, Back navigation, calendar and money helpers. Try sample new contacts --forms. Build sample.cli.main with Blood 0.0.26, then use sample setup, new, build and run. Install the pure package with \`blood pkg add github:Werner1201/Sample@$TAG --name sample\`.
 
-          Armazenamento JSON versionado, estado tipado e transferência de backups para apps Android em Blood. Compile a partir dos fontes com Blood 0.0.26. O comando acima instala o pacote puro.
+          Teclado nativo, navegação com Voltar, calendário e campos monetários. Experimente sample new contatos --forms. Compile a partir dos fontes com Blood 0.0.26. O comando acima instala o pacote puro.
 
           [English](https://github.com/$GH_REPO/blob/$TAG/README.md) · [Português](https://github.com/$GH_REPO/blob/$TAG/README.pt-BR.md)"

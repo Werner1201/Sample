@@ -1,0 +1,35 @@
+// Included in sample_app for forms=native.
+struct Editor {
+    id: u32
+    title: str
+    value: str
+    numeric: bool = false
+    limit: i32 = 80
+}
+
+priv extern service NativeEditor {
+    fn open(handle: u64, title: [u8], value: [u8], numeric: i32, limit: i32) -> i32 = "sample_input_open"
+    fn read(handle: u64, mut bytes: [u8]) -> i32 = "sample_input_read"
+}
+
+priv fn handle_editor(mut session: Session, handle: u64, kind: u32) needs { NativeEditor } {
+    if session.screen.field != 0 && kind == ui.engine.EV_FOCUS {
+        let bytes: [u8; 2048] = [0; 2048]
+        let n = NativeEditor.read(handle, mut bytes)
+        if n == -2 { return }
+        let field = session.screen.field
+        session.screen.field = 0
+        let value = if n >= 0 && n <= 2048 {
+            (try std.bytes.to_str(bytes[0u64..n.to_u64()])).ok()
+        } else { Option<str>.None }
+        edited(mut session.screen.model, field, value)
+        session.surface.inner.window.invalidate()
+    }
+    if session.screen.request is .Some(req) {
+        let numeric: i32 = if req.numeric { 1 } else { 0 }
+        let opened = req.id != 0 && NativeEditor.open(handle, std.bytes.of_str(req.title).view_of(), std.bytes.of_str(req.value).view_of(), numeric, req.limit) == 1
+        if opened { session.screen.field = req.id }
+        else { edited(mut session.screen.model, req.id, .None) }
+        session.screen.request = .None
+    }
+}

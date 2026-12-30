@@ -7,7 +7,7 @@ Sample targets Android apps whose screens and state are written in Blood. It bui
 From Blood 0.0.26, add the tagged package to the consumer workspace:
 
 ~~~sh
-blood pkg add github:Werner1201/Sample@v0.4.0 --name sample
+blood pkg add github:Werner1201/Sample@v0.5.0 --name sample
 ~~~
 
 The pure package is independent of Android. To compile an APK, install the CLI as shown in the [README](README.md).
@@ -85,3 +85,19 @@ The `sample.storage` package handles UTF-8 documents up to 1 MiB. Format 2 conta
 NativeActivity supplies both directories. Sample replaces private sample.json atomically after a validated durable change. A failed initial read blocks ordinary writes until recovery. Confirmed restore can recover the app. A manual backup uses a separate sample-backup.json file. Export copies the last saved backup, which can be older than the live data. Import replaces only that backup. Both commands use ADB and respect ANDROID_SERIAL.
 
 The initial and decode functions may request `needs { std.sys.Clock }`. The CLI adapts the staged Blood 0.0.26 NativeActivity host during the build. This SDK does not enable bsqlite. An isolated ARM64 build compiled, but its write failed under Android ARM translation. Physical device validation is still needed.
+
+## Forms
+
+`sample new contacts --forms` generates the [editing example](example/forms/main.blood). To adapt a persistent app, keep `storage=json` on the third line, add `forms=native` on the fourth line of sample.txt and implement these functions in namespace sample_app.
+
+| Function | Contract |
+| --- | --- |
+| `editor(state: Model, msg: Msg) -> Option<Editor>` | Return .None or an Editor with a positive id, title, value, numeric and limit. The default limit is 80 UTF-16 units and the maximum is 512. |
+| `edited(mut state: Model, field: u32, value: Option<str>)` | Receive the UTF-8 draft when the screen regains focus. .None signals an editor or read failure. |
+| `back(mut state: Model) -> bool` | Return true when the app handled Back. At the root return false to let Android handle it. |
+
+Closing the keyboard or dialog only changes a draft. Return 3 from storage_action for transient messages to skip serialization. Use 0 for save, 1 for backup and 2 for confirmed restore. Keep drafts separate from the data that encode saves. The host opts into traditional Back events without predictive animations.
+
+The [widgets](platform/android/forms.blood) include form_field, choice, form_error, numeric_pad and month_grid. The grid takes seven weekday labels starting on Sunday and returns the chosen day. Use sample.month_days and sample.first_weekday for Gregorian calendar calculations.
+
+`sample.money_cents("12.34", 9999)` returns .Some(1234u64). It accepts a period or comma and up to two fractional digits, without signs or grouping. The limit is in cents. Use sample.money_label for Brazilian Real display and sample.append_cent_digit for the cents keypad.

@@ -34,7 +34,8 @@ fn stage_storage(home: str, work: str, id: str) -> bool needs { std.sys.Fs, std.
 /// Transfer only the explicit backup, never the private live file.
 fn transfer(project: str, verb: str, path: str, flag: str) -> bool needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
     let cfg = read("$project/sample.txt").trim().split("\n")
-    if cfg.len() != 3 || cfg[2].trim() != "storage=json" || !sample.android.application_id(cfg[0].trim()) {
+    let forms = cfg.len() == 4 && cfg[3].trim() == "forms=native"
+    if (cfg.len() != 3 && !forms) || cfg[2].trim() != "storage=json" || !sample.android.application_id(cfg[0].trim()) {
         log("This project needs storage=json in sample.txt")
         return false
     }

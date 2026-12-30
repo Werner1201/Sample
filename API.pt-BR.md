@@ -7,7 +7,7 @@ O Sample é voltado a aplicativos Android cujas telas e estados são escritos em
 Com Blood 0.0.26, adicione a versão marcada ao workspace consumidor:
 
 ~~~sh
-blood pkg add github:Werner1201/Sample@v0.4.0 --name sample
+blood pkg add github:Werner1201/Sample@v0.5.0 --name sample
 ~~~
 
 O pacote puro é independente do Android. Para compilar um APK, instale a CLI conforme o [guia em português](README.pt-BR.md).
@@ -85,3 +85,19 @@ O pacote `sample.storage` aceita um documento UTF-8 de até 1 MiB. O formato 2 c
 A NativeActivity fornece os diretórios do Android. O arquivo privado sample.json só é substituído após uma alteração durável validada. Se a leitura inicial falhar, as gravações comuns ficam bloqueadas. Uma restauração confirmada pode recuperar o app. O backup manual sample-backup.json é separado. O comando export copia o último backup salvo, não uma leitura em tempo real. O comando import substitui apenas esse backup. Ambas as operações usam ADB e respeitam ANDROID_SERIAL.
 
 As funções initial e decode podem solicitar `needs { std.sys.Clock }`. A CLI prepara o suporte para a NativeActivity do Blood 0.0.26 durante o build. O SDK não ativa o bsqlite. No teste isolado em Android ARM64 com tradução, a biblioteca compilou, mas a gravação não foi concluída. Ainda é necessário investigar em aparelhos físicos.
+
+## Formulários
+
+`sample new contatos --forms` gera o [exemplo de edição](example/forms/main.blood). Para adaptar um projeto persistente, mantenha a terceira linha `storage=json`, adicione `forms=native` na quarta linha de sample.txt e implemente estas funções no namespace sample_app.
+
+| Função | Comportamento |
+| --- | --- |
+| `editor(state: Model, msg: Msg) -> Option<Editor>` | Retorne .None ou um Editor com id positivo, title, value, numeric e limit. O limite padrão é 80 unidades UTF-16 e o máximo é 512. |
+| `edited(mut state: Model, field: u32, value: Option<str>)` | Recebe o rascunho UTF-8 quando a tela recupera o foco. .None indica falha ao abrir ou ler o editor. |
+| `back(mut state: Model) -> bool` | Retorne true quando o app tratou Voltar. Na tela inicial, false devolve o evento ao Android. |
+
+O diálogo só altera o rascunho. Fechar o teclado ou o diálogo não grava o formulário. Para mensagens transitórias, retorne 3 em storage_action para evitar serialização. Use 0 ao salvar, 1 para backup e 2 para restauração confirmada. Mantenha rascunhos separados dos campos que encode grava. O modo usa o evento clássico de Voltar, sem animações preditivas.
+
+Os [componentes](platform/android/forms.blood) incluem form_field, choice, form_error, numeric_pad e month_grid. A grade recebe sete rótulos de domingo a sábado e devolve o dia selecionado. Use sample.month_days e sample.first_weekday para o calendário gregoriano.
+
+`sample.money_cents("12,34", 9999)` retorna .Some(1234u64). Aceita ponto ou vírgula com até duas casas, sem agrupamento nem sinal. Informe o limite em centavos. Use sample.money_label para exibir reais e sample.append_cent_digit para o teclado de centavos.

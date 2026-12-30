@@ -1,0 +1,131 @@
+namespace sample_app
+
+/// A labeled draft value. The message requests an editor in forms=native projects.
+fn form_field(mut v: ui.View<Msg>, key: str, label: str, value: str, placeholder: str, move msg: Msg) {
+    let theme = ui.Theme.dark()
+    let ink = if value == "" { theme.muted } else { theme.text }
+    let text = if value == "" { placeholder.clone() } else { value.clone() }
+    let style = v.style(ui.Style {
+        bg: .Some(theme.surface), color: .Some(ink), border: .Some(theme.border),
+        border_w: 1.0, radius: 12.0, pad: ui.Insets.xy(14.0, 14.0),
+        font: ui.Font.sized(16.0, ui.FACE_MEDIUM)
+    })
+    v.col(key, ui.Box { w: .Fill, gap: 6.0 }) { mut v =>
+        form_caption(mut v, "caption", label)
+        v.button_box("edit", text, .Fill, .Fixed(50.0), style, msg)
+        v.describe_label(label)
+    }
+}
+
+fn form_caption(mut v: ui.View<Msg>, key: str, text: str) {
+    v.text(key, text, v.style(ui.Style {
+        color: .Some(ui.Theme.dark().text),
+        font: ui.Font.sized(14.0, ui.FACE_SEMIBOLD),
+    }))
+}
+
+/// A choice button with a persistent visual indicator as well as text.
+fn choice(mut v: ui.View<Msg>, key: str, label: str, selected: bool, move msg: Msg) {
+    let theme = ui.Theme.dark()
+    let accent = ui.Color.srgb(88u8, 226u8, 187u8, 1.0)
+    let fill = if selected { accent.with_alpha(0.14) } else { theme.surface }
+    let border = if selected { accent } else { theme.border }
+    let ink = if selected { accent } else { theme.text }
+    let prefix = if selected { "✓  " } else { "○  " }
+    v.button_box(key, "$prefix$label", .Fill, .Fixed(50.0), v.style(ui.Style {
+        bg: .Some(fill),
+        color: .Some(ink),
+        border: .Some(border),
+        border_w: 1.0,
+        radius: 12.0,
+        pad: ui.Insets.xy(14.0, 10.0),
+        text_align: .Some(.Center),
+        font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD),
+    }), move msg)
+}
+
+/// A visible, concise validation or storage error.
+fn form_error(mut v: ui.View<Msg>, key: str, detail: str) {
+    let danger = ui.Color.srgb(255u8, 125u8, 138u8, 1.0)
+    v.col(key, ui.Box { w: .Fill, gap: 6.0 }) { mut v =>
+        v.rect("rule", ui.Box { w: .Fill, h: .Fixed(2.0), style: v.style(ui.Style {
+            bg: .Some(danger.with_alpha(0.70)),
+            radius: 1.0,
+        }) })
+        v.text("message", detail, v.style(ui.Style {
+            color: .Some(danger),
+            font: ui.Font.sized(13.0, ui.FACE_MEDIUM),
+        }))
+    }
+}
+
+fn pad_button(mut v: ui.View<Msg>, key: str, label: str, move msg: Msg, clear: bool) {
+    let theme = ui.Theme.dark()
+    v.button_box(key, label, .Fill, .Fixed(50.0), v.style(ui.Style {
+        bg: .Some(theme.surface),
+        color: .Some(theme.text),
+        border: .Some(theme.border),
+        border_w: 1.0,
+        radius: 12.0,
+        pad: ui.Insets.xy(10.0, 8.0),
+        text_align: .Some(.Center),
+        font: ui.Font.sized(if clear { 13.0 } else { 18.0 }, ui.FACE_SEMIBOLD),
+    }), move msg)
+}
+
+/// Four rows of buttons with 50 point targets and stable ids.
+/// Digits arrive in numeric order, followed by erase, zero and clear.
+fn numeric_pad(mut v: ui.View<Msg>, key: str, digit: |u8| -> Msg, move erase: Msg, move clear: Msg) {
+    for row in 0u64..3u64 {
+        v.row("$key-row-$row", ui.Box { w: .Fill, gap: 8.0 }) { mut v =>
+            for col in 0u64..3u64 {
+                let number = row * 3u64 + col + 1u64
+                pad_button(mut v, "$key-$number", "$number", digit(number.to_u8()), false)
+            }
+        }
+    }
+    v.row("$key-controls", ui.Box { w: .Fill, gap: 8.0 }) { mut v =>
+        pad_button(mut v, "$key-erase", "⌫", erase.clone(), false)
+        pad_button(mut v, "$key-zero", "0", digit(0u8), false)
+        pad_button(mut v, "$key-clear", "C", clear.clone(), true)
+    }
+}
+
+/// A compact month grid. The caller supplies seven localized weekday initials.
+fn month_grid(mut v: ui.View<Msg>, key: str, year: u32, month: u32, selected: u32, names: [str], pick: |u32| -> Msg) {
+    let count = sample.month_days(year, month)
+    if count == 0 || names.len() != 7 { return }
+    let first = sample.first_weekday(year, month)
+    let theme = ui.Theme.dark()
+    let accent = ui.Color.srgb(88u8, 226u8, 187u8, 1.0)
+    let normal = v.style(ui.Style {
+        color: .Some(theme.text), bg: .Some(theme.surface), radius: 9.0, text_align: .Some(.Center),
+        font: ui.Font.sized(14.0, ui.FACE_MEDIUM), pad: ui.Insets.xy(0.0, 12.0)
+    })
+    let active = v.style(ui.Style {
+        color: .Some(theme.bg), bg: .Some(accent), radius: 9.0, text_align: .Some(.Center),
+        font: ui.Font.sized(14.0, ui.FACE_SEMIBOLD), pad: ui.Insets.xy(0.0, 12.0)
+    })
+    let muted = v.style(ui.Style { color: .Some(theme.muted), text_align: .Some(.Center), font: ui.Font.sized(12.0, ui.FACE_MEDIUM) })
+    v.col(key, ui.Box { w: .Fill, gap: 5.0 }) { mut v =>
+        v.row("week", ui.Box { w: .Fill, gap: 4.0 }) { mut v =>
+            for col in 0u64..7u64 {
+                v.text_box("weekday-$col", names[col], .Fill, .Fixed(20.0), muted)
+            }
+        }
+        let rows = (first + count + 6) / 7
+        for row in 0u32..rows {
+            v.row("week-$row", ui.Box { w: .Fill, gap: 4.0 }) { mut v =>
+                for col in 0u32..7u32 {
+                    let slot = row * 7 + col
+                    if slot < first || slot >= first + count {
+                        v.spacer("gap-$slot", .Fill, .Fixed(44.0))
+                    } else {
+                        let day = slot - first + 1
+                        v.button_box("day-$day", "$day", .Fill, .Fixed(44.0), if day == selected { active } else { normal }, pick(day))
+                    }
+                }
+            }
+        }
+    }
+}

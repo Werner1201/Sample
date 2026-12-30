@@ -1,0 +1,4 @@
+dev.sample.forms
+Sample Forms
+storage=json
+forms=native

@@ -44,7 +44,7 @@ fn stage(home: str, project: str, source: str, out: str, persistent: bool, id: s
     if !write("$work/workspace.blood", workspace) { return false }
     if !copy_file("$home/package.blood", "$work/kit/package.blood") { return false }
     if !copy_tree("$home/native", "$work/kit/native") { return false }
-    for name in ["package.blood", "surface.blood", "widgets.blood"] {
+    for name in ["package.blood", "surface.blood", "widgets.blood", "forms.blood"] {
         if !copy_file("$host/$name", "$app/$name") { return false }
     }
     if !copy_file("$project/main.blood", "$app/main.blood") { return false }

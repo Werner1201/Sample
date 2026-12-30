@@ -1,0 +1,83 @@
+namespace sample_app
+
+@derive(Copy, Eq)
+enum Msg { Edit, Type, Save, Cancel }
+
+struct Model {
+    saved: str = ""
+    draft: str = ""
+    editing: bool = false
+    error: bool = false
+}
+
+fn initial() -> Model { Model {} }
+fn encode(state: Model) -> str { std.json.encode(state.saved) }
+fn decode(payload: str) -> Option<Model> {
+    let .Ok(saved) = (try std.json.decode<str>(payload)) else { return .None }
+    if saved.len() > 180 { return .None }
+    .Some(Model { saved: move saved })
+}
+
+fn editor(state: Model, msg: Msg) -> Option<Editor> {
+    if msg is .Type {
+        return .Some(Editor { id: 1, title: "Name", value: state.draft.clone(), limit: 40 })
+    }
+    .None
+}
+
+fn edited(mut state: Model, field: u32, value: Option<str>) {
+    if field == 1 && value is .Some(text) {
+        state.draft = text.trim().clone()
+        state.error = false
+    } else { state.error = true }
+}
+
+fn back(mut state: Model) -> bool {
+    if !state.editing { return false }
+    state.editing = false
+    state.error = false
+    true
+}
+
+fn storage_action(msg: Msg) -> u8 { if msg is .Save { 0u8 } else { 3u8 } }
+fn storage_notice(mut state: Model, code: u8) { state.error = code >= 3 }
+
+fn update(mut state: Model, msg: Msg) {
+    match msg {
+        .Edit => { state.editing = true; state.draft = state.saved.clone() }
+        .Type => {}
+        .Cancel => { let _ = back(mut state) }
+        .Save => {
+            state.error = state.draft == ""
+            if !state.error { state.saved = state.draft.clone(); state.editing = false }
+        }
+    }
+}
+
+fn draw(state: Model, mut v: ui.View<Msg>) {
+    page(mut v) { mut v =>
+        heading(mut v, "title", "Sample")
+        if state.editing {
+            form_field(mut v, "name", "Name", state.draft, "Tap to type", .Type)
+            primary(mut v, "save", "Save", .Save)
+            secondary(mut v, "cancel", "Cancel", .Cancel)
+        } else {
+            if state.saved != "" { heading(mut v, "value", state.saved) }
+            primary(mut v, "open", "Edit name", .Edit)
+        }
+        if state.error { form_error(mut v, "error", "Check your name and try again.") }
+    }
+}
+
+test "Back discards the draft and Save commits it" {
+    let model = initial()
+    update(mut model, .Edit)
+    edited(mut model, 1, .Some("Ana"))
+    assert back(mut model)
+    assert !back(mut model)
+    assert model.saved == ""
+    update(mut model, .Edit)
+    edited(mut model, 1, .Some("João"))
+    update(mut model, .Save)
+    assert model.saved == "João"
+}

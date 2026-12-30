@@ -1,0 +1,32 @@
+namespace sample.cli
+
+/// Android system editor, opt-in for applications with typed state.
+/// Match the pinned upstream C host exactly. Refuse incompatible checkouts.
+fn stage_forms(home: str, app: str) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+    let path = "$app/android/host/native_activity.c"
+    let host = read(path)
+    let start = "typedef struct BloodAndroidHost {"
+    let destroy = "static void blood_android_on_destroy(ANativeActivity *activity) {"
+    let release = "activity->instance = NULL;"
+    if !host.contains(start) || !host.contains(destroy) || !host.contains(release) {
+        log("Unexpected Android host. Check BLOOD_SOURCE against Blood 0.0.26.")
+        return false
+    }
+    let with_fields = std.text.replace(host, start, "$start\n    jobject sample_dialog, sample_field;")
+    let with_editor = std.text.replace(with_fields, destroy, "#include \"sample_editor.h\"\n$destroy")
+    let adapted = std.text.replace(with_editor, release, "$release\n    sample_editor_clear(host, activity->env);")
+    if !copy_file("$home/platform/android/sample_editor.h", "$app/android/host/sample_editor.h") || !write(path, adapted) { return false }
+    let pkg = read("$app/package.blood")
+    if !write("$app/package.blood", std.text.replace(pkg, "symbols: [", "symbols: [\"sample_input_open\", \"sample_input_read\",")) { return false }
+    let surface = read("$app/surface.blood")
+    let hooks = read("$home/platform/android/editor.blood")
+    if !hooks.contains("extern service") { return false }
+    for marker in ["action: u8 = 0u8", "s.action = storage_action(msg)", "// SAMPLE_EVENTS", "// SAMPLE_BACK"] {
+        if !surface.contains(marker) { return false }
+    }
+    let screen = std.text.replace(surface, "action: u8 = 0u8", "action: u8 = 0u8\n    request: Option<Editor> = .None\n    field: u32 = 0u32")
+    let dispatch = std.text.replace(screen, "s.action = storage_action(msg)", "s.request = editor(s.model, msg)\n    s.action = storage_action(msg)")
+    let events = std.text.replace(dispatch, "// SAMPLE_EVENTS", "provide { NativeEditor } { handle_editor(mut session, handle, kind) }")
+    let nav = std.text.replace(events, "// SAMPLE_BACK", "if kind == ui.engine.EV_KEY && a == ui.engine.HOST_KEY_ESCAPE && back(mut session.screen.model) {\n        session.surface.inner.window.invalidate()\n        provide { ui.WindowHost } { session.surface.frame_with(session.screen, handle, render) }\n        let answer = session.surface.requests(0u32, false) | ui.android.REQ_HANDLED\n        std.hot.box_put(handle, move session)\n        return answer\n    }")
+    write("$app/surface.blood", "$nav\n$hooks\n")
+}

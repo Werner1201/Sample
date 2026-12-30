@@ -9,3 +9,5 @@ On push, a separate consumer imports the core, Android and storage packages at t
 For a manual smoke test use `sample run` in a generated project. Tap Somar 1 twice and then Zerar. Check the visible values 2 and 0 on the Vulkan surface.
 
 CI also builds `sample new saved --storage`. On a device, save a backup, change the counter, force-stop the app and verify the count after reopening. Confirm restore. Test rejection with a document from a different application and verify the active data is unchanged.
+
+CI builds a third project with `sample new contacts --forms`. On a device, verify the keyboard opens, Back discards an unsaved draft and a saved name survives a process restart.

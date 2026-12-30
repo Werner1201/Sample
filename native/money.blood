@@ -1,0 +1,102 @@
+namespace sample
+
+/// Parse a plain Brazilian or international decimal amount into integer cents.
+/// Thousands separators, signs, whitespace, and mixed decimal separators are refused.
+pub fn money_cents(text: str, limit: u64) -> Option<u64> {
+    if text.len() == 0u64 { return .None }
+
+    let whole_limit = limit / 100u64
+    let whole = 0u64
+    let fraction = 0u64
+    let fraction_digits = 0u64
+    let separator = 0u8
+    let whole_digits = 0u64
+
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c == '.' || c == ',' {
+            if separator != 0u8 || whole_digits == 0u64 { return .None }
+            separator = c
+        } else if c >= '0' && c <= '9' {
+            let digit = (c - '0').to_u64()
+            if separator == 0u8 {
+                if whole > whole_limit / 10u64
+                    || (whole == whole_limit / 10u64 && digit > whole_limit % 10u64) {
+                    return .None
+                }
+                whole = whole * 10u64 + digit
+                whole_digits += 1u64
+            } else {
+                fraction_digits += 1u64
+                if fraction_digits > 2u64 { return .None }
+                fraction = fraction * 10u64 + digit
+            }
+        } else {
+            return .None
+        }
+    }
+
+    if whole_digits == 0u64 { return .None }
+    if separator != 0u8 && fraction_digits == 0u64 { return .None }
+    if fraction_digits == 1u64 { fraction *= 10u64 }
+
+    if fraction > limit { return .None }
+    let base = whole * 100u64
+    if fraction > limit - base { return .None }
+    .Some(base + fraction)
+}
+
+/// Append one decimal digit to a cent value without overflowing or crossing its limit.
+pub fn append_cent_digit(current: u64, digit: u8, limit: u64) -> Option<u64> {
+    if digit > 9u8 || digit.to_u64() > limit { return .None }
+    if current > (limit - digit.to_u64()) / 10u64 { return .None }
+    .Some(current * 10u64 + digit.to_u64())
+}
+
+/// Format integer cents as Brazilian Real, without floating-point rounding.
+pub fn money_label(cents: u64) -> str {
+    let whole = "${cents / 100u64}"
+    let grouped = ""
+    for i in 0u64..whole.len() {
+        if i > 0u64 && (whole.len() - i) % 3u64 == 0u64 { grouped.push(".") }
+        grouped.push(std.text.from_utf8_lossy([whole.byte(i)]))
+    }
+    let fraction = cents % 100u64
+    let cents_text = if fraction < 10u64 { "0${fraction}" } else { "${fraction}" }
+    "R$ ${grouped},${cents_text}"
+}
+
+test "parse plain decimal values into exact cents" {
+    assert money_cents("0", std.u64.MAX) == .Some(0u64)
+    assert money_cents("0,5", std.u64.MAX) == .Some(50u64)
+    assert money_cents("12.34", std.u64.MAX) == .Some(1234u64)
+    assert money_cents("1,234.56", std.u64.MAX).is_none()
+    assert money_cents("1.234", std.u64.MAX).is_none()
+    assert money_cents("1,234", std.u64.MAX).is_none()
+}
+
+test "reject malformed and over-limit amounts" {
+    assert money_cents("", std.u64.MAX).is_none()
+    assert money_cents("-1,00", std.u64.MAX).is_none()
+    assert money_cents(" 1,00", std.u64.MAX).is_none()
+    assert money_cents("1,", std.u64.MAX).is_none()
+    assert money_cents(",5", std.u64.MAX).is_none()
+    assert money_cents("1,234", 100000u64).is_none()
+    assert money_cents("10,01", 1000u64).is_none()
+}
+
+test "append decimal digits with an inclusive limit" {
+    assert append_cent_digit(0u64, 0u8, 10u64) == .Some(0u64)
+    assert append_cent_digit(12u64, 3u8, 123u64) == .Some(123u64)
+    assert append_cent_digit(12u64, 4u8, 123u64).is_none()
+    assert append_cent_digit(std.u64.MAX, 9u8, std.u64.MAX).is_none()
+    assert append_cent_digit(0u64, 10u8, 100u64).is_none()
+}
+
+test "format Brazilian Real with grouping and no rounding" {
+    assert money_label(0u64) == "R$ 0,00"
+    assert money_label(1u64) == "R$ 0,01"
+    assert money_label(1234u64) == "R$ 12,34"
+    assert money_label(209450u64) == "R$ 2.094,50"
+    assert money_label(std.u64.MAX) == "R$ 184.467.440.737.095.516,15"
+}

@@ -9,3 +9,5 @@ Em cada push, um projeto externo importa os pacotes do núcleo, de Android e de 
 Para testar manualmente, rode `sample run` no projeto criado. Toque duas vezes em Somar 1 e depois em Zerar. Confira os valores 2 e 0 na tela Vulkan.
 
 A CI também compila `sample new saved --storage`. No emulador, salve um backup, altere o contador, encerre o processo e confira o valor ao reabrir. Confirme a restauração. Para testar rejeição, forneça um documento de outro aplicativo e verifique se os dados ativos não mudaram.
+
+O terceiro projeto da CI usa `sample new contacts --forms`. Verifique no aparelho se o teclado abre, se Voltar descarta um rascunho e se o nome salvo continua depois de encerrar o processo.

@@ -20,7 +20,7 @@ priv struct Session {
 priv fn on(mut s: Screen, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     s.action = storage_action(msg)
     s.changed = true
-    if s.action == 0 { update(mut s.model, msg) }
+    if s.action == 0 || s.action == 3 { update(mut s.model, msg) }
     move cmds
 }
 
@@ -67,6 +67,7 @@ priv fn commit(mut s: Session) needs { std.sys.Fs, std.sys.Clock } {
     s.screen.changed = false
     let action = s.screen.action
     s.screen.action = 0
+    if action == 3 { return }
     if action == 2 {
         let path = s.backup.clone()
         let ok = restore_model(mut s, path, true)
@@ -112,8 +113,10 @@ pub fn event(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now: u64, reduce
         .Some(value) => move value
         .None => { return 0u32 }
     }
+    // SAMPLE_BACK
     let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now }
     ui.android.route_with(mut session.surface.inner.window, mut session.screen, ev, render, on)
+    // SAMPLE_EVENTS
     if session.screen.changed {
         provide { std.sys.SystemFs, std.sys.Clock.Live } { commit(mut session) }
         // Storage notices and restore results arrive after the UI event was routed.
