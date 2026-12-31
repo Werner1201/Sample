@@ -7,7 +7,7 @@ Sample targets Android apps whose screens and state are written in Blood. It bui
 From Blood 0.0.26, add the tagged package to the consumer workspace:
 
 ~~~sh
-blood pkg add github:Werner1201/Sample@v0.5.0 --name sample
+blood pkg add github:Werner1201/Sample@v0.6.0 --name sample
 ~~~
 
 The pure package is independent of Android. To compile an APK, install the CLI as shown in the [README](README.md).
@@ -101,3 +101,13 @@ Closing the keyboard or dialog only changes a draft. Return 3 from storage_actio
 The [widgets](platform/android/forms.blood) include form_field, choice, form_error, numeric_pad and month_grid. The grid takes seven weekday labels starting on Sunday and returns the chosen day. Use sample.month_days and sample.first_weekday for Gregorian calendar calculations.
 
 `sample.money_cents("12.34", 9999)` returns .Some(1234u64). It accepts a period or comma and up to two fractional digits, without signs or grouping. The limit is in cents. Use sample.money_label for Brazilian Real display and sample.append_cent_digit for the cents keypad.
+
+## Charts and navigation
+
+The pure `sample.charts` package provides signed domains, hit testing and proportions. The CLI stages the [Android widgets](platform/android/charts.blood) in sample_app. See the [working example](example/charts/main.blood).
+
+- `line_chart(mut v, key, width, data, selected, positive, negative, pick)` takes up to 24 signed i64 samples, a valid selected index and a u64 to Msg callback. Scrubbing captures the gesture. Provide text controls for selection as well.
+- `bar_chart(mut v, key, width, value, largest, ink)` animates a ratio of u64 values. Use a shared maximum for comparable bars.
+- `donut_chart(mut v, key, size, data, colors)` accepts up to 32 u64 weights with one color each. Supply a labeled legend in the app.
+- `sample.RouteStack {}` holds the latest 16 u8 pages. Push before navigating, pop on Back, clear at the root. History is transient.
+- With forms=native, add `lists=virtual` on line five of sample.txt and implement `sync_list(mut state: Model, scene: ui.Scene<Msg>) -> bool`. Divide `scene.eph.scroll_at(id, scene.now_ns).x` by row height and return true only when the index changes. Call `virtual_rows(mut v, key, count, anchor, height, row)` inside a scroll. The row callback takes a mutable view and a u64 index. All rows must have equal height.

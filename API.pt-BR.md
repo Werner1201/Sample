@@ -7,7 +7,7 @@ O Sample é voltado a aplicativos Android cujas telas e estados são escritos em
 Com Blood 0.0.26, adicione a versão marcada ao workspace consumidor:
 
 ~~~sh
-blood pkg add github:Werner1201/Sample@v0.5.0 --name sample
+blood pkg add github:Werner1201/Sample@v0.6.0 --name sample
 ~~~
 
 O pacote puro é independente do Android. Para compilar um APK, instale a CLI conforme o [guia em português](README.pt-BR.md).
@@ -101,3 +101,13 @@ O diálogo só altera o rascunho. Fechar o teclado ou o diálogo não grava o fo
 Os [componentes](platform/android/forms.blood) incluem form_field, choice, form_error, numeric_pad e month_grid. A grade recebe sete rótulos de domingo a sábado e devolve o dia selecionado. Use sample.month_days e sample.first_weekday para o calendário gregoriano.
 
 `sample.money_cents("12,34", 9999)` retorna .Some(1234u64). Aceita ponto ou vírgula com até duas casas, sem agrupamento nem sinal. Informe o limite em centavos. Use sample.money_label para exibir reais e sample.append_cent_digit para o teclado de centavos.
+
+## Gráficos e navegação
+
+O pacote puro `sample.charts` calcula a escala vertical com zero, a posição do toque e os pesos da rosca. A CLI inclui os [componentes Android](platform/android/charts.blood) no namespace sample_app. Veja o [exemplo completo](example/charts/main.blood).
+
+- `line_chart(mut v, key, width, data, selected, positive, negative, pick)` recebe até 24 valores i64, um índice válido e uma função de u64 para Msg. Deslizar sobre o gráfico seleciona valores e captura o gesto. Forneça também controles de seleção por texto.
+- `bar_chart(mut v, key, width, value, largest, ink)` anima a proporção entre dois u64. Use o mesmo máximo nas barras comparáveis.
+- `donut_chart(mut v, key, size, data, colors)` recebe até 32 pesos u64 com uma cor por peso. Inclua valores e nomes na legenda do app.
+- `sample.RouteStack {}` guarda as últimas 16 páginas u8. Use push antes de avançar, pop ao voltar e clear para retornar à raiz. A pilha é transitória.
+- Em projetos com forms=native, acrescente `lists=virtual` na quinta linha de sample.txt e implemente `sync_list(mut state: Model, scene: ui.Scene<Msg>) -> bool`. Consulte `scene.eph.scroll_at(id, scene.now_ns).x`, divida pela altura da linha e retorne true só quando o índice mudar. Use `virtual_rows(mut v, key, count, anchor, height, row)` dentro de um scroll. A função row recebe a view mutável e o índice u64. Linhas com alturas diferentes precisam de outro layout.

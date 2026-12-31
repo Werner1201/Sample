@@ -1,0 +1,21 @@
+namespace sample
+
+@derive(Copy)
+pub struct RowWindow { pub first: u64, pub end: u64 }
+
+/// Half-open window with two extra rows on each side for fixed-height lists.
+pub fn row_window(count: u64, anchor: u64, visible: u64) -> RowWindow {
+    let at = if anchor < count { anchor } else { count }
+    let first = if at > 2 { at - 2u64 } else { 0u64 }
+    let left = count - at
+    let end = if visible >= left || left - visible <= 2 { count } else { at + visible + 2u64 }
+    RowWindow { first, end }
+}
+
+test "virtual list bounds" {
+    assert row_window(0, 0, 8).end == 0
+    assert row_window(10000, 0, 8).end == 10
+    let window = row_window(10000, 5000, 8)
+    assert window.first == 4998 && window.end == 5010
+    assert row_window(20, 18, 9).end == 20
+}

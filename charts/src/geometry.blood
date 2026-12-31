@@ -1,0 +1,68 @@
+namespace sample.charts
+
+@derive(Copy)
+pub struct Domain { pub low: i64, pub high: i64 }
+
+/// Include zero. Keep a flat all-zero series centered.
+pub fn domain(values: [i64]) -> Domain {
+    let low = 0i64
+    let high = 0i64
+    for value in values {
+        if value < low { low = value }
+        if value > high { high = value }
+    }
+    if low == high { return Domain { low: -1, high: 1 } }
+    Domain { low, high }
+}
+
+/// Return a vertical fraction, measured from the top.
+pub fn Domain.y(d: Domain, value: i64) -> f32 {
+    if d.high <= d.low { return 0.5 }
+    if value <= d.low { return 1.0 }
+    if value >= d.high { return 0.0 }
+    ((d.high.to_f64() - value.to_f64()) / (d.high.to_f64() - d.low.to_f64())).to_f32()
+}
+
+pub fn slot(ratio: f32, count: u64) -> Option<u64> {
+    if count == 0 || !std.f32.is_finite(ratio) { return .None }
+    if ratio <= 0.0 { return .Some(0u64) }
+    if ratio >= 1.0 { return .Some(count - 1u64) }
+    let i = (ratio.to_f64() * count.to_f64()).to_u64()
+    if i < count { .Some(i) } else { .Some(count - 1u64) }
+}
+
+pub fn fraction(value: u64, maximum: u64) -> f32 {
+    if maximum == 0 { return 0.0 }
+    if value >= maximum { return 1.0 }
+    (value.to_f64() / maximum.to_f64()).to_f32()
+}
+
+/// Floating point is used only for drawing angles, never to total currency.
+pub fn weights(values: [u64]) -> Vec<f32> {
+    let total = 0.0f64
+    for value in values { total += value.to_f64() }
+    let parts: Vec<f32> = []
+    for value in values {
+        if total > 0.0 { parts.push((value.to_f64() / total).to_f32()) }
+        else { parts.push(0.0) }
+    }
+    parts
+}
+
+test "signed axis, empty range and extreme endpoints" {
+    assert domain([]).y(0) == 0.5
+    assert domain([-5i64, 15]).y(0) == 0.75
+    assert domain([5i64, 8]).y(0) == 1.0
+    assert domain([std.i64.MIN, std.i64.MAX]).y(0) == 0.5
+}
+
+test "hit regions and gaps" {
+    assert slot(0.0, 0).is_none()
+    assert slot(0.42, 6) == .Some(2u64)
+    assert slot(1.0, 6) == .Some(5u64)
+    assert fraction(20, 0) == 0.0
+    assert fraction(25, 100) == 0.25
+    let parts = weights([std.u64.MAX, 0u64, std.u64.MAX])
+    assert parts[0] == 0.5 && parts[1] == 0.0 && parts[2] == 0.5
+    assert weights([0u64])[0] == 0.0
+}

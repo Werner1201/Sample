@@ -2,6 +2,8 @@ Package {
     name: "sample_app"
     deps: [
         Dep { name: "sample" },
+        Dep { name: "sample.charts" },
+        Dep { name: "motion" },
         Dep { name: "ui", allow_ffi: true },
         Dep { name: "ui.android", allow_ffi: true },
     ]

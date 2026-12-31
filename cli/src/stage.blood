@@ -39,12 +39,14 @@ fn stage(home: str, project: str, source: str, out: str, persistent: bool, id: s
         }
         if !write(marker, source) { return false }
     }
-    let members = "Workspace { members: [\"app\", \"kit\", \"pkg/abi\", \"pkg/color\", \"pkg/gpu\", \"pkg/motion\", \"pkg/verify\", \"pkg/ui\", \"pkg/ui/android\", \"pkg/ui/authority\", \"pkg/ui/doc\", \"pkg/ui/handoff\", \"pkg/ui/render_plan\", \"pkg/ui/tokens\"] }\n"
+    let members = "Workspace { members: [\"app\", \"kit\", \"charts\", \"pkg/abi\", \"pkg/color\", \"pkg/gpu\", \"pkg/motion\", \"pkg/verify\", \"pkg/ui\", \"pkg/ui/android\", \"pkg/ui/authority\", \"pkg/ui/doc\", \"pkg/ui/handoff\", \"pkg/ui/render_plan\", \"pkg/ui/tokens\"] }\n"
     let workspace = if persistent { std.text.replace(members, "\"kit\",", "\"kit\", \"storage\",") } else { members.clone() }
     if !write("$work/workspace.blood", workspace) { return false }
     if !copy_file("$home/package.blood", "$work/kit/package.blood") { return false }
     if !copy_tree("$home/native", "$work/kit/native") { return false }
-    for name in ["package.blood", "surface.blood", "widgets.blood", "forms.blood"] {
+    if !copy_tree("$home/charts/src", "$work/charts/src") { return false }
+    if !copy_file("$home/charts/package.blood", "$work/charts/package.blood") { return false }
+    for name in ["package.blood", "surface.blood", "widgets.blood", "forms.blood", "charts.blood"] {
         if !copy_file("$host/$name", "$app/$name") { return false }
     }
     if !copy_file("$project/main.blood", "$app/main.blood") { return false }

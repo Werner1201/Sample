@@ -9,7 +9,7 @@ fn create(home: str, name: str, flag: str) -> bool needs { std.sys.Fs, std.sys.S
         log("Could not create '$name'. Existing projects are never overwritten.")
         return false
     }
-    let template = if flag == "--forms" { "$home/example/forms/main.blood" } else if flag == "--storage" { "$home/example/persistent/main.blood" } else { "$home/example/counter.blood" }
+    let template = if flag == "--charts" { "$home/example/charts/main.blood" } else if flag == "--forms" { "$home/example/forms/main.blood" } else if flag == "--storage" { "$home/example/persistent/main.blood" } else { "$home/example/counter.blood" }
     let options = if flag == "--forms" { "storage=json\nforms=native\n" } else if flag == "--storage" { "storage=json\n" } else { "" }
     if !copy_file(template, "$name/main.blood") { return false }
     if !write("$name/sample.txt", "dev.sample.$name\n$name\n$options") || !write("$name/.gitignore", "build/\n*.keystore\n*.backup.json\n") { return false }
@@ -19,10 +19,11 @@ fn create(home: str, name: str, flag: str) -> bool needs { std.sys.Fs, std.sys.S
 
 fn build(home: str, project: str, launch: bool) -> bool needs { std.sys.Process, std.sys.Fs, std.sys.Env, std.sys.Stdio } {
     let config = read("$project/sample.txt").trim().split("\n")
-    let forms = config.len() == 4 && config[3].trim() == "forms=native"
+    let lists = config.len() == 5 && config[4].trim() == "lists=virtual"
+    let forms = (config.len() == 4 || lists) && config[3].trim() == "forms=native"
     let persistent = (config.len() == 3 || forms) && config[2].trim() == "storage=json"
     if (config.len() != 2 && !persistent) || !exists("$project/main.blood") {
-        log("Expected main.blood and sample.txt with an ID, a label and optional storage=json then forms=native in $project")
+        log("Expected main.blood and sample.txt with an ID, a label and optional storage=json, forms=native and lists=virtual in $project")
         return false
     }
     let id = config[0].trim()
@@ -42,7 +43,7 @@ fn build(home: str, project: str, launch: bool) -> bool needs { std.sys.Process,
     if !exists("$ndk/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe") { log("Set ANDROID_NDK_HOME to the Windows NDK"); return false }
     log("Building $id for arm64-v8a")
     if !stage(home, project, source, out, persistent, id) || !write("$out/AndroidManifest.xml", xml) { log("Could not stage project"); return false }
-    if forms && !stage_forms(home, "$out/stage/app") { log("Could not stage native forms"); return false }
+    if forms && !stage_forms(home, "$out/stage/app", lists) { log("Could not stage native forms"); return false }
     let cwd = "$out/stage"
     if !blood(compiler, ["test", "sample_app", "--engine", "vm"], cwd, ndk) { return false }
     let lib = "$out/files/lib/arm64-v8a/libsample.so"
@@ -64,9 +65,9 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Fs, std.sys.Env, std.sys.St
     let home = (try std.path.parent_in(.Windows, path)).ok() ?? ""
     let project = (try std.sys.Fs.resolve(".")).ok() ?? ""
     let verb = std.sys.Env.arg(0) ?? ""
-    if verb == "--version" { log("Sample 0.5.0"); return 0 }
+    if verb == "--version" { log("Sample 0.6.0"); return 0 }
     if verb == "" || verb == "--help" {
-        log("Sample 0.5.0\n  sample setup\n  sample new <name> [--storage | --forms]\n  sample build\n  sample run\n  sample export <file.json>\n  sample import <file.json> --replace-backup")
+        log("Sample 0.6.0\n  sample setup\n  sample new <name> [--storage | --forms | --charts]\n  sample build\n  sample run\n  sample export <file.json>\n  sample import <file.json> --replace-backup")
         return 0
     }
     if !exists("$home/platform/android/surface.blood") || project == "" {
@@ -82,7 +83,7 @@ pub fn main() -> u8 needs { std.sys.Process, std.sys.Fs, std.sys.Env, std.sys.St
         if transfer(project, verb, std.sys.Env.arg(1) ?? "", flag) { return 0 }
         return 1
     }
-    if verb == "new" && (flag == "" || flag == "--storage" || flag == "--forms") && std.sys.Env.arg(3).is_none() {
+    if verb == "new" && (flag == "" || flag == "--storage" || flag == "--forms" || flag == "--charts") && std.sys.Env.arg(3).is_none() {
         if create(home, std.sys.Env.arg(1) ?? "", flag) { return 0 }
         return 1
     }

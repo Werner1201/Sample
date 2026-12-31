@@ -11,7 +11,7 @@ Crie apps Android em [Blood](https://github.com/anomalyco/blood) que funcionem m
 
 Quando alguém toca na tela, a `NativeActivity` do Android envia um evento que vira uma mensagem em Blood. Sua função de atualização devolve o próximo estado e o [ui.android](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/ui/android) desenha a interface com Vulkan. O APK executa código ARM64 nativo e dispensa WebView, HTML, JavaScript e DEX.
 
-> **Experimental · v0.5.0** — Crie um formulário com `sample new contatos --forms`. Esta versão acrescenta teclado do Android, navegação com Voltar, calendário e valores em centavos.
+> **Experimental · v0.6.0** — Experimente `sample new painel --charts` para criar um painel com gráficos interativos. A versão inclui histórico de navegação e listas de altura fixa com renderização parcial.
 
 ## Uma tela em Blood
 
@@ -60,6 +60,7 @@ A CLI é escrita em Blood. A instalação usa um arquivo-fonte da versão, sem c
 | Pacote | Responsabilidade |
 | --- | --- |
 | `sample` | Estado, dinheiro, calendário e gráficos |
+| `sample.charts` | Escalas, seleção por toque e proporções para gráficos |
 | `sample.android` | Validação do projeto e geração do manifesto |
 | `sample.storage` | Documentos JSON versionados, gravação atômica e migração |
 | `sample.cli` | Criação de projeto, compilação, assinatura e execução via ADB |
@@ -69,7 +70,7 @@ A CLI é escrita em Blood. A instalação usa um arquivo-fonte da versão, sem c
 No Prompt de Comando do Windows (cmd.exe), execute em uma pasta nova. Para a última linha, conecte um aparelho ARM64 com Vulkan 1.1 e Android 9+ ou um emulador compatível.
 
 ```bat
-curl.exe -fL https://github.com/Werner1201/Sample/archive/refs/tags/v0.5.0.tar.gz -o sample-src.tar.gz
+curl.exe -fL https://github.com/Werner1201/Sample/archive/refs/tags/v0.6.0.tar.gz -o sample-src.tar.gz
 mkdir sample-sdk
 tar.exe -xf sample-src.tar.gz -C sample-sdk --strip-components 1
 cd sample-sdk
@@ -87,6 +88,16 @@ sample run
 O comando `set` vale nesta janela. Para uso permanente, adicione a pasta sample-sdk ao PATH e mantenha sample.exe junto dos fontes. O setup baixa os pacotes oficiais do Blood uma vez. Se já tiver a versão 0.0.26 local, aponte `BLOOD_SOURCE` para ela e pule o setup.
 
 Edite `main.blood` e as duas linhas de `sample.txt` (identificador e nome do aplicativo). O build gera `build/app.apk` e uma chave de teste local. O run recompila, instala e abre o app. Para escolher entre vários aparelhos, defina `ANDROID_SERIAL`. Veja a [API](API.pt-BR.md).
+
+## Gráficos
+
+```bat
+sample new painel --charts
+cd painel
+sample run
+```
+
+Arraste sobre a linha para selecionar um ponto. O marcador e a barra acompanham a seleção com uma transição curta. A rosca usa proporções e aceita valores zero. Veja o [exemplo em Blood](example/charts/main.blood) e a [API](API.pt-BR.md#gráficos-e-navegação).
 
 ## Formulários com teclado Android
 
@@ -117,9 +128,10 @@ O JSON não tem criptografia própria. O arquivo de backup fica na pasta externa
 Execute o comando dentro de um projeto Blood existente. [O Blood resolve pacotes de terceiros por tags Git](https://github.com/anomalyco/blood/blob/v0.0.26/docs/guide/packages.md). Versione o arquivo `package.lock` gerado junto com seu projeto.
 
 ```sh
-blood pkg add github:Werner1201/Sample@v0.5.0 --name sample
-blood pkg add github:Werner1201/Sample@v0.5.0 --path android --name sample.android
-blood pkg add github:Werner1201/Sample@v0.5.0 --path storage --name sample.storage --caps Fs
+blood pkg add github:Werner1201/Sample@v0.6.0 --name sample
+blood pkg add github:Werner1201/Sample@v0.6.0 --path android --name sample.android
+blood pkg add github:Werner1201/Sample@v0.6.0 --path charts --name sample.charts
+blood pkg add github:Werner1201/Sample@v0.6.0 --path storage --name sample.storage --caps Fs
 ```
 
 ```blood
@@ -135,7 +147,7 @@ O comando importa o pacote puro `sample` para salvar e restaurar estado, calcula
 | Prioridade | O que falta | Como vamos avaliar |
 | --- | --- | --- |
 | 1 · Dados locais | Avaliar armazenamento transacional para conjuntos maiores e mover a gravação para fora da thread da interface. | Medir tempo de gravação, recuperar após interrupção e validar migração com dados reais de teste. |
-| 2 · Formulários e navegação | Avaliar edição de texto embutida, navegação por pilha e listas virtualizadas. | Medir a resposta ao toque com milhares de linhas e testar a preservação de rascunhos. |
+| 2 · Formulários e navegação | Avaliar edição de texto embutida, recuperação de rascunhos e linhas de altura variável. | Medir a resposta ao toque com milhares de linhas e testar a preservação de rascunhos. |
 | 3 · Acessibilidade | Avaliar a ponte de acessibilidade do Blood e alternativas da plataforma Android. | Verificar leitor de tela, ordem de foco, fontes ampliadas e movimento reduzido em aparelho físico. |
 | 4 · Desempenho | Buscar a agilidade de um programa nativo em Blood. Comparar tarefas equivalentes no mesmo aparelho. | Publicar tempo de abertura a frio, tempo por quadro, pico de memória e tamanho do APK com testes reproduzíveis. Ainda não medimos equivalência de desempenho. |
 | 5 · Portabilidade | Investigar renderização sem Vulkan, builds em Linux e outras arquiteturas Android. | Documentar quais combinações de aparelho e ferramentas passam nos testes de tela e toque. |

@@ -1,0 +1,49 @@
+namespace sample
+
+const ROUTE_STACK_LIMIT: u64 = 16u64
+
+/// Previous pages for Back navigation. Pushing a seventeenth page drops the oldest one.
+pub struct RouteStack {
+    previous: Vec<u8> = []
+}
+
+pub fn RouteStack.push(mut stack: RouteStack, page: u8) {
+    if stack.previous.len() == ROUTE_STACK_LIMIT {
+        for i in 0u64..(ROUTE_STACK_LIMIT - 1u64) {
+            stack.previous[i] = stack.previous[i + 1u64]
+        }
+        let _ = try stack.previous.pop()
+    }
+    stack.previous.push(page)
+}
+
+/// Return and remove the most recently pushed page.
+pub fn RouteStack.pop(mut stack: RouteStack) -> Option<u8> {
+    (try stack.previous.pop()).ok()
+}
+
+pub fn RouteStack.clear(mut stack: RouteStack) {
+    stack.previous.clear()
+}
+
+test "navigation pops pages in reverse order and empty pop is none" {
+    let routes = RouteStack {}
+    assert routes.pop().is_none()
+    routes.push(2u8)
+    routes.push(4u8)
+    assert routes.pop() == .Some(4u8)
+    assert routes.pop() == .Some(2u8)
+    assert routes.pop().is_none()
+}
+
+test "navigation keeps sixteen previous pages and clear empties the stack" {
+    let routes = RouteStack {}
+    for page in 0u64..17u64 { routes.push(page.to_u8()) }
+    for i in 0u64..16u64 {
+        assert routes.pop() == .Some((16u64 - i).to_u8())
+    }
+    assert routes.pop().is_none()
+    routes.push(8u8)
+    routes.clear()
+    assert routes.pop().is_none()
+}

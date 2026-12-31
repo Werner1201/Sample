@@ -2,7 +2,7 @@ namespace sample.cli
 
 /// Android system editor, opt-in for applications with typed state.
 /// Match the pinned upstream C host exactly. Refuse incompatible checkouts.
-fn stage_forms(home: str, app: str) -> bool needs { std.sys.Fs, std.sys.Stdio } {
+fn stage_forms(home: str, app: str, lists: bool) -> bool needs { std.sys.Fs, std.sys.Stdio } {
     let path = "$app/android/host/native_activity.c"
     let host = read(path)
     let start = "typedef struct BloodAndroidHost {"
@@ -28,5 +28,11 @@ fn stage_forms(home: str, app: str) -> bool needs { std.sys.Fs, std.sys.Stdio } 
     let dispatch = std.text.replace(screen, "s.action = storage_action(msg)", "s.request = editor(s.model, msg)\n    s.action = storage_action(msg)")
     let events = std.text.replace(dispatch, "// SAMPLE_EVENTS", "provide { NativeEditor } { handle_editor(mut session, handle, kind) }")
     let nav = std.text.replace(events, "// SAMPLE_BACK", "if kind == ui.engine.EV_KEY && a == ui.engine.HOST_KEY_ESCAPE && back(mut session.screen.model) {\n        session.surface.inner.window.invalidate()\n        provide { ui.WindowHost } { session.surface.frame_with(session.screen, handle, render) }\n        let answer = session.surface.requests(0u32, false) | ui.android.REQ_HANDLED\n        std.hot.box_put(handle, move session)\n        return answer\n    }")
+    if lists {
+        if !nav.contains("// SAMPLE_LIST") { return false }
+        let sync = "if sync_list(mut session.screen.model, session.surface.inner.window) { session.surface.inner.window.invalidate() }"
+        let surface_with_list = std.text.replace(nav, "// SAMPLE_LIST", sync)
+        return write("$app/surface.blood", "$surface_with_list\n$hooks\n")
+    }
     write("$app/surface.blood", "$nav\n$hooks\n")
 }

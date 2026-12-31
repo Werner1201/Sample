@@ -7,3 +7,4 @@
 - android/src validates the ID and builds the manifest. cli/src uses native Blood services and launches executables with argument arrays. Keep the SDK independent of shell scripts.
 - Run blood test --engine vm and blood build sample.cli.main -o sample.exe. Test sample setup, new, build and run in a separate project. Check the APK and touch interactions on a Vulkan emulator.
 - Keep binaries, credentials and personal data out of Git. Update English and Brazilian Portuguese documentation together. Use RTK in Windows shells when available.
+- Batch validation after implementation. Run workspace tests and compile the CLI once, then use that CLI to build the affected templates and consumer apps. Re-run only failed or changed checks. Push the version tag and main atomically for releases so one Windows build covers both.

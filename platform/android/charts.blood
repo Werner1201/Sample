@@ -1,0 +1,114 @@
+namespace sample_app
+
+priv fn chart_y(bounds: sample.charts.Domain, value: i64) -> f32 {
+    14.0 + 140.0 * bounds.y(value)
+}
+
+priv fn chart_shade(mut c: ui.canvas.Ctx, a: ui.canvas.Pt, b: ui.canvas.Pt, zero: f32, ink: ui.Color) {
+    let left = ui.canvas.Pt.new(a.x, zero)
+    let right = ui.canvas.Pt.new(b.x, zero)
+    let strength: f32 = if a.y > zero || b.y > zero { 0.0025 } else { -0.0025 }
+    let start = ink.with_alpha(0.01 + (a.y - zero) * strength)
+    let end = ink.with_alpha(0.01 + (b.y - zero) * strength)
+    let fade = ink.with_alpha(0.01)
+    c.tri(a, b, left, start, end, fade, 0u32)
+    c.tri(left, b, right, fade, end, fade, 0u32)
+}
+
+priv fn paint_series(mut c: ui.canvas.Ctx, width: f32, data: [i64], selected: u64, marker: f32, mint: ui.Color, coral: ui.Color) {
+    let bounds = sample.charts.domain(data)
+    let zero = chart_y(bounds, 0)
+    let step = width / data.len().to_f32()
+    for level in [bounds.low, 0i64, bounds.high] {
+        c.line(ui.canvas.Pt.new(0.0, chart_y(bounds, level)), ui.canvas.Pt.new(width, chart_y(bounds, level)), ui.canvas.StrokeStyle { ink: ui.Theme.dark().muted.with_alpha(if level == 0i64 { 0.44 } else { 0.15 }), width: 0.8 })
+    }
+    c.line(ui.canvas.Pt.new((marker + 0.5) * step, 6.0), ui.canvas.Pt.new((marker + 0.5) * step, 155.0), ui.canvas.StrokeStyle { ink: (if data[selected] < 0 { coral } else { mint }).with_alpha(0.5), width: 1.0 })
+    for i in 1u64..data.len() {
+        let a = ui.canvas.Pt.new((i.to_f32() - 0.5) * step, chart_y(bounds, data[i - 1]))
+        let b = ui.canvas.Pt.new((i.to_f32() + 0.5) * step, chart_y(bounds, data[i]))
+        let first = if a.y > zero { coral } else { mint }
+        let second = if b.y > zero { coral } else { mint }
+        if (a.y > zero) != (b.y > zero) {
+            let cross = ui.canvas.Pt.new(a.x + step * (zero - a.y) / (b.y - a.y), zero)
+            chart_shade(mut c, a, cross, zero, first)
+            chart_shade(mut c, cross, b, zero, second)
+            c.line(a, cross, ui.canvas.StrokeStyle { ink: first, width: 2.6, caps: 1u32 })
+            c.line(cross, b, ui.canvas.StrokeStyle { ink: second, width: 2.6, caps: 1u32 })
+        } else {
+            chart_shade(mut c, a, b, zero, first)
+            c.line(a, b, ui.canvas.StrokeStyle { ink: first, width: 2.6, caps: 1u32 })
+        }
+    }
+    for i in 0u64..data.len() {
+        let amount = data[i]
+        let x = (i.to_f32() + 0.5) * step
+        let y = chart_y(bounds, amount)
+        let dot = ui.canvas.Pt.new(x, y)
+        let end = ui.canvas.Pt.new(x + 0.1, y)
+        let ink = if amount < 0 { coral } else { mint }
+        if i == selected { c.line(dot, end, ui.canvas.StrokeStyle { ink: ink.with_alpha(0.24), width: 21.0, caps: 1u32 }) }
+        c.line(dot, end, ui.canvas.StrokeStyle { ink, width: if i == selected { 12.0 } else { 7.0 }, caps: 1u32 })
+        c.line(dot, end, ui.canvas.StrokeStyle { ink: ui.Theme.dark().surface, width: 3.0, caps: 1u32 })
+    }
+}
+
+/// At most 24 samples per canvas. The caller owns the selected index.
+fn line_chart(mut v: ui.View<Msg>, key: str, width: f32, data: [i64], selected: u64,
+              positive: ui.Color, negative: ui.Color, pick: |u64| -> Msg) {
+    if width <= 0.0 || data.len() > 24 || selected >= data.len() { return }
+    let marker = v.spring("$key-marker", selected.to_f32(), motion.SETTLE)
+    v.canvas(key, ui.Size { w: width, h: 158.0 }) { mut c, _ =>
+        paint_series(mut c, width, data, selected, marker, positive, negative)
+    }
+    v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
+        if ev.kind is .Cancel { return .None }
+        let .Some(index) = sample.charts.slot(ev.ratio_x(), data.len()) else { return .None }
+        if index == selected { return .None }
+        .Some(pick(index))
+    })
+}
+
+fn bar_chart(mut v: ui.View<Msg>, key: str, width: f32, value: u64, largest: u64, ink: ui.Color) {
+    if width <= 0.0 { return }
+    let ratio = ui.clamp01(v.spring("$key-fill", sample.charts.fraction(value, largest), motion.REFLOW))
+    let track = v.style(ui.Style { bg: .Some(ui.Theme.dark().border), radius: 4.0 })
+    v.row(key, ui.Box { w: .Fixed(width), h: .Fixed(8.0), style: track }) { mut v =>
+        if ratio > 0.0 {
+            v.rect("bar", ui.Box { w: .Fixed(width * ratio), h: .Fill, style: v.style(ui.Style { bg: .Some(ink), radius: 4.0 }) })
+        }
+    }
+}
+
+/// Use a separate labeled legend for amounts and accessible selection.
+fn donut_chart(mut v: ui.View<Msg>, key: str, size: f32, data: [u64], colors: [ui.Color]) {
+    if size < 24.0 || data.len() != colors.len() || data.len() > 32 { return }
+    let parts = sample.charts.weights(data)
+    v.canvas(key, ui.Size { w: size, h: size }) { mut c, _ =>
+        let center = ui.canvas.Pt.new(size * 0.5, size * 0.5)
+        let stroke = size * 0.145
+        let radius = size * 0.415
+        let start = -motion.TAU * 0.25
+        c.arc(center, radius, start, start + motion.TAU, ui.canvas.StrokeStyle { ink: ui.Theme.dark().border, width: stroke })
+        for i in 0u64..parts.len() {
+            let angle = parts[i] * motion.TAU
+            if angle > 0.0 {
+                let gap = if angle > 0.09 && parts[i] < 1.0 { 0.018f32 } else { 0.0f32 }
+                c.arc(center, radius, start + gap, start + angle - gap, ui.canvas.StrokeStyle { ink: colors[i], width: stroke })
+            }
+            start += angle
+        }
+    }
+}
+
+fn virtual_rows(mut v: ui.View<Msg>, key: str, count: u64, anchor: u64, height: f32, row: |mut ui.View<Msg>, u64| -> ()) {
+    if height < 1.0 || count == 0 { return }
+    let visible = (v.height() / height).to_u64() + 2u64
+    let window = sample.row_window(count, anchor, visible)
+    v.col(key, ui.Box { w: .Fill }) { mut v =>
+        if window.first > 0 { v.spacer("before", .Fill, .Fixed(window.first.to_f32() * height)) }
+        for i in window.first..window.end {
+            v.col_ix(i, ui.Box { w: .Fill, h: .Fixed(height) }) { mut v => row(mut v, i) }
+        }
+        if window.end < count { v.spacer("after", .Fill, .Fixed((count - window.end).to_f32() * height)) }
+    }
+}

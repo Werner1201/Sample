@@ -1,0 +1,6 @@
+Package {
+    name: "sample.charts"
+    version: "0.6.0"
+    src: "src"
+    caps: []
+}

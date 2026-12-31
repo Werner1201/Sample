@@ -117,6 +117,7 @@ pub fn event(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now: u64, reduce
     let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now }
     ui.android.route_with(mut session.surface.inner.window, mut session.screen, ev, render, on)
     // SAMPLE_EVENTS
+    // SAMPLE_LIST
     if session.screen.changed {
         provide { std.sys.SystemFs, std.sys.Clock.Live } { commit(mut session) }
         // Storage notices and restore results arrive after the UI event was routed.

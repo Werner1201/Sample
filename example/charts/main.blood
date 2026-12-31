@@ -1,0 +1,30 @@
+namespace sample_app
+
+@derive(Copy, Eq)
+enum Msg { Select(u64) }
+
+fn draw(state: u64, mut v: ui.View<Msg>) {
+    let data: [i64; 6] = [12, 28, -7, 32, 16, 45]
+    let selected = state % 6
+    let mint = ui.Color.srgb(84u8, 224u8, 176u8, 1.0)
+    let coral = ui.Color.srgb(255u8, 125u8, 138u8, 1.0)
+    let width = v.width() - 64.0
+    page(mut v) { mut v =>
+        heading(mut v, "title", "Sample · Charts")
+        metric(mut v, "value", "${data[selected]}")
+        line_chart(mut v, "trend", width, data, selected, mint, coral, |i| Msg.Select(i))
+        heading(mut v, "hint", "Drag to select a point")
+        donut_chart(mut v, "share", 112.0, [3u64, 1u64], [mint, coral])
+        heading(mut v, "legend", "75% / 25%")
+        bar_chart(mut v, "progress", width, selected + 1, data.len(), mint)
+    }
+}
+
+fn update(state: u64, msg: Msg) -> u64 {
+    match msg { .Select(index) => if index < 6 { index } else { state } }
+}
+
+test "selection stays inside the series" {
+    assert update(0, .Select(2)) == 2
+    assert update(2, .Select(6)) == 2
+}
