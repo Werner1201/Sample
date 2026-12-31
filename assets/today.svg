@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif" role="img" width="300" height="380" viewBox="0 63 300 380" aria-labelledby="title">
+  <title id="title">Today · Three tasks complete</title>
+  <defs><clipPath id="panel"><rect y="63" width="300" height="380" rx="20"/></clipPath></defs>
+  <g clip-path="url(#panel)">
+    <rect x="0" y="0" width="300" height="622" rx="32" fill="#faf5ea"/>
+    <rect x="16" y="78" width="268" height="105" rx="16" fill="#fffdf8"/>
+    <circle cx="69" cy="130" r="33" stroke="#eee0ca" stroke-width="12" fill="none"/>
+    <circle cx="69" cy="130" r="33" stroke="#cd4117" stroke-width="12" fill="none" stroke-dasharray="155.5 210" transform="rotate(-90 69 130)"/>
+    <text x="122" y="132" font-size="26" fill="#2a2320" font-weight="700" text-anchor="start">3 / 4</text>
+    <text x="122" y="151" font-size="11" fill="#706054" font-weight="500" text-anchor="start">Tasks complete</text>
+    <text x="16" y="205" font-size="10" fill="#cd4117" font-weight="700" text-anchor="start">DESIGN SPRINT</text>
+    <rect x="16" y="217" width="268" height="44" rx="13" fill="#fffdf8"/>
+    <circle cx="38" cy="239" r="10" fill="#cd4117"/><path d="M34 239l3 3 6-6" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="58" y="243" font-size="12" fill="#706054" font-weight="500" text-anchor="start">Sketch the layout</text>
+    <rect x="16" y="273" width="268" height="44" rx="13" fill="#fffdf8"/>
+    <circle cx="38" cy="295" r="10" fill="#cd4117"/><path d="M34 295l3 3 6-6" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="58" y="299" font-size="12" fill="#706054" font-weight="500" text-anchor="start">Choose a palette</text>
+    <rect x="16" y="329" width="268" height="44" rx="13" fill="#fffdf8"/>
+    <circle cx="38" cy="351" r="10" fill="#cd4117"/><path d="M34 351l3 3 6-6" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="58" y="355" font-size="12" fill="#706054" font-weight="500" text-anchor="start">Connect the data</text>
+    <rect x="16" y="385" width="268" height="44" rx="13" fill="#fffdf8"/>
+    <circle cx="38" cy="407" r="9" fill="none" stroke="#706054"/>
+    <text x="58" y="411" font-size="12" fill="#2a2320" font-weight="500" text-anchor="start">Test on Android</text>
+  </g>
+</svg>

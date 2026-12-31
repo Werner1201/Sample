@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif" role="img" viewBox="0 0 1060 704" width="1060" height="704" aria-labelledby="title">
+  <title id="title">Sample · Focus, Today, Wallet</title>
+  <defs>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+  <stop stop-color="#ba9dff" stop-opacity=".52"/><stop offset="1" stop-color="#ba9dff" stop-opacity=".03"/>
+</linearGradient>
+    <linearGradient id="wall" x2="1" y2=".25">
+      <stop stop-color="#33294e"/><stop offset=".55" stop-color="#20232d"/><stop offset="1" stop-color="#123d3d"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1060" height="704" rx="32" fill="url(#wall)"/>
+  <g fill="none" stroke="#ffffff" opacity=".07">
+    <circle cx="86" cy="112" r="236"/><circle cx="974" cy="596" r="232"/>
+    <path d="M0 420L1060 136M0 572L1060 288"/>
+  </g>
+  <g id="Focus" transform="translate(42 49)">
+    <rect x="-5" y="-5" width="310" height="632" rx="37" fill="#090b12" stroke="#78808d" stroke-width="1.3"/>
+    <rect x="0" y="0" width="300" height="622" rx="32" fill="#141124"/>
+    <rect x="116" y="10" width="68" height="6" rx="3" fill="#b8afd2" opacity="0.6"/>
+    <text x="17" y="57" font-size="26" fill="#f9f6ff" font-weight="700" text-anchor="start">Focus</text>
+    <text x="282" y="52" font-size="9" fill="#b8afd2" font-weight="600" text-anchor="end">SAMPLE   /   01</text>
+    <text x="17" y="88" font-size="10" fill="#ba9dff" font-weight="700" text-anchor="start">DEEP WORK   /   Sun</text>
+    <text x="16" y="136" font-size="39" fill="#f9f6ff" font-weight="700" text-anchor="start">128 min</text>
+    <rect x="16" y="157" width="268" height="201" rx="16" fill="#241f3a"/>
+    <text x="30" y="182" font-size="13" fill="#f9f6ff" font-weight="600" text-anchor="start">Daily focus</text>
+    <path d="M30 204H270M30 307H270M254 197V307" fill="none" stroke="#b8afd2" opacity=".45"/>
+    <path fill="url(#area)" d="M46 307L46,279 81,237 115,257 150,212 184,243 219,229 254,203V307Z"/>
+    <polyline points="46,279 81,237 115,257 150,212 184,243 219,229 254,203" fill="none" stroke="#ba9dff" stroke-width="2.1" stroke-linejoin="round"/>
+    <circle cx="46" cy="279" r="2.8" fill="#ba9dff"/>
+    <circle cx="46" cy="279" r="1.4" fill="#241f3a"/>
+    <text x="46" y="335" font-size="9.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Mon</text>
+    <circle cx="81" cy="237" r="2.8" fill="#ba9dff"/>
+    <circle cx="81" cy="237" r="1.4" fill="#241f3a"/>
+    <text x="81" y="335" font-size="9.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Tue</text>
+    <circle cx="115" cy="257" r="2.8" fill="#ba9dff"/>
+    <circle cx="115" cy="257" r="1.4" fill="#241f3a"/>
+    <text x="115" y="335" font-size="9.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Wed</text>
+    <circle cx="150" cy="212" r="2.8" fill="#ba9dff"/>
+    <circle cx="150" cy="212" r="1.4" fill="#241f3a"/>
+    <text x="150" y="335" font-size="9.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Thu</text>
+    <circle cx="184" cy="243" r="2.8" fill="#ba9dff"/>
+    <circle cx="184" cy="243" r="1.4" fill="#241f3a"/>
+    <text x="184" y="335" font-size="9.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Fri</text>
+    <circle cx="219" cy="229" r="2.8" fill="#ba9dff"/>
+    <circle cx="219" cy="229" r="1.4" fill="#241f3a"/>
+    <text x="219" y="335" font-size="9.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Sat</text>
+    <circle cx="254" cy="203" r="8" fill="#ba9dff" opacity=".35"/>
+    <rect x="237" y="318" width="34" height="26" rx="7" fill="#ba9dff" opacity="0.24"/>
+    <circle cx="254" cy="203" r="4.6" fill="#ba9dff"/>
+    <circle cx="254" cy="203" r="1.4" fill="#241f3a"/>
+    <text x="254" y="335" font-size="9.5" fill="#ba9dff" font-weight="600" text-anchor="middle">Sun</text>
+    <rect x="16" y="370" width="268" height="84" rx="16" fill="#241f3a"/>
+    <text x="30" y="401" font-size="20" fill="#f9f6ff" font-weight="700" text-anchor="start">10 h 06 min</text>
+    <text x="30" y="424" font-size="11" fill="#b8afd2" font-weight="500" text-anchor="start">This week  /  12 h goal</text>
+    <rect x="30" y="435" width="240" height="6" rx="3" fill="#292933"/><rect x="30" y="435" width="202" height="6" rx="3" fill="#ba9dff"/>
+    <rect x="16" y="552" width="86" height="35" rx="18" fill="#ba9dff"/>
+    <text x="59" y="573" font-size="10.5" fill="#1b122f" font-weight="600" text-anchor="middle">Focus</text>
+    <rect x="107" y="552" width="86" height="35" rx="18" fill="#241f3a"/>
+    <text x="150" y="573" font-size="10.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Today</text>
+    <rect x="198" y="552" width="86" height="35" rx="18" fill="#241f3a"/>
+    <text x="241" y="573" font-size="10.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Wallet</text>
+    <rect x="111" y="611" width="78" height="3" rx="1.5" fill="#f9f6ff" opacity="0.65"/>
+  </g>
+  <g id="Today" transform="translate(380 30)">
+    <rect x="-5" y="-5" width="310" height="632" rx="37" fill="#090b12" stroke="#78808d" stroke-width="1.3"/>
+    <rect x="0" y="0" width="300" height="622" rx="32" fill="#faf5ea"/>
+    <rect x="116" y="10" width="68" height="6" rx="3" fill="#706054" opacity="0.6"/>
+    <text x="17" y="57" font-size="26" fill="#2a2320" font-weight="700" text-anchor="start">Today</text>
+    <text x="282" y="52" font-size="9" fill="#706054" font-weight="600" text-anchor="end">SAMPLE   /   02</text>
+    <rect x="16" y="78" width="268" height="105" rx="16" fill="#fffdf8"/>
+    <circle cx="69" cy="130" r="33" stroke="#eee0ca" stroke-width="12" fill="none"/>
+    <circle cx="69" cy="130" r="33" stroke="#cd4117" stroke-width="12" fill="none" stroke-dasharray="103.67 210" transform="rotate(-90 69 130)"/>
+    <text x="122" y="132" font-size="26" fill="#2a2320" font-weight="700" text-anchor="start">2 / 4</text>
+    <text x="122" y="151" font-size="11" fill="#706054" font-weight="500" text-anchor="start">Tasks complete</text>
+    <text x="16" y="205" font-size="10" fill="#cd4117" font-weight="700" text-anchor="start">DESIGN SPRINT</text>
+    <rect x="16" y="217" width="268" height="44" rx="13" fill="#fffdf8"/>
+    <circle cx="38" cy="239" r="10" fill="#cd4117"/><path d="M34 239l3 3 6-6" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="58" y="243" font-size="12" fill="#706054" font-weight="500" text-anchor="start">Sketch the layout</text>
+    <rect x="16" y="273" width="268" height="44" rx="13" fill="#fffdf8"/>
+    <circle cx="38" cy="295" r="10" fill="#cd4117"/><path d="M34 295l3 3 6-6" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="58" y="299" font-size="12" fill="#706054" font-weight="500" text-anchor="start">Choose a palette</text>
+    <rect x="16" y="329" width="268" height="44" rx="13" fill="#fffdf8"/>
+    <circle cx="38" cy="351" r="9" fill="none" stroke="#706054"/>
+    <text x="58" y="355" font-size="12" fill="#2a2320" font-weight="500" text-anchor="start">Connect the data</text>
+    <rect x="16" y="385" width="268" height="44" rx="13" fill="#fffdf8"/>
+    <circle cx="38" cy="407" r="9" fill="none" stroke="#706054"/>
+    <text x="58" y="411" font-size="12" fill="#2a2320" font-weight="500" text-anchor="start">Test on Android</text>
+    <rect x="16" y="552" width="86" height="35" rx="18" fill="#fffdf8"/>
+    <text x="59" y="573" font-size="10.5" fill="#706054" font-weight="600" text-anchor="middle">Focus</text>
+    <rect x="107" y="552" width="86" height="35" rx="18" fill="#cd4117"/>
+    <text x="150" y="573" font-size="10.5" fill="#ffffff" font-weight="600" text-anchor="middle">Today</text>
+    <rect x="198" y="552" width="86" height="35" rx="18" fill="#fffdf8"/>
+    <text x="241" y="573" font-size="10.5" fill="#706054" font-weight="600" text-anchor="middle">Wallet</text>
+    <rect x="111" y="611" width="78" height="3" rx="1.5" fill="#2a2320" opacity="0.65"/>
+  </g>
+  <g id="Wallet" transform="translate(718 49)">
+    <rect x="-5" y="-5" width="310" height="632" rx="37" fill="#090b12" stroke="#78808d" stroke-width="1.3"/>
+    <rect x="0" y="0" width="300" height="622" rx="32" fill="#081d1f"/>
+    <rect x="116" y="10" width="68" height="6" rx="3" fill="#9ac0bb" opacity="0.6"/>
+    <text x="17" y="57" font-size="26" fill="#e8fff6" font-weight="700" text-anchor="start">Wallet</text>
+    <text x="282" y="52" font-size="9" fill="#9ac0bb" font-weight="600" text-anchor="end">SAMPLE   /   03</text>
+    <text x="17" y="88" font-size="10" fill="#64edbf" font-weight="700" text-anchor="start">MONTHLY SPENDING</text>
+    <text x="16" y="128" font-size="30" fill="#e8fff6" font-weight="700" text-anchor="start">R$ 1.920,00</text>
+    <rect x="16" y="146" width="268" height="36" rx="18" fill="#64edbf"/>
+    <text x="150" y="168" font-size="12" fill="#081d1f" font-weight="700" text-anchor="middle">‹   June   ›</text>
+    <rect x="16" y="193" width="268" height="188" rx="16" fill="#123031"/>
+    <text x="30" y="218" font-size="14" fill="#e8fff6" font-weight="600" text-anchor="start">By category</text>
+    <text x="30" y="241" font-size="11" fill="#e8fff6" font-weight="600" text-anchor="start">Home</text>
+    <text x="270" y="241" font-size="11" fill="#9ac0bb" font-weight="500" text-anchor="end">R$ 1.200,00</text>
+    <rect x="30" y="252" width="240" height="6" rx="3" fill="#292933"/><rect x="30" y="252" width="240" height="6" rx="3" fill="#64edbf"/>
+    <text x="30" y="290" font-size="11" fill="#e8fff6" font-weight="600" text-anchor="start">Food</text>
+    <text x="270" y="290" font-size="11" fill="#9ac0bb" font-weight="500" text-anchor="end">R$ 480,00</text>
+    <rect x="30" y="301" width="240" height="6" rx="3" fill="#292933"/><rect x="30" y="301" width="96" height="6" rx="3" fill="#ffc071"/>
+    <text x="30" y="339" font-size="11" fill="#e8fff6" font-weight="600" text-anchor="start">Travel</text>
+    <text x="270" y="339" font-size="11" fill="#9ac0bb" font-weight="500" text-anchor="end">R$ 240,00</text>
+    <rect x="30" y="350" width="240" height="6" rx="3" fill="#292933"/><rect x="30" y="350" width="48" height="6" rx="3" fill="#93b2ff"/>
+    <rect x="16" y="393" width="268" height="104" rx="16" fill="#123031"/>
+    <text x="30" y="416" font-size="11" fill="#9ac0bb" font-weight="500" text-anchor="start">Left to spend</text>
+    <text x="30" y="445" font-size="20" fill="#64edbf" font-weight="700" text-anchor="start">R$ 580,00</text>
+    <rect x="30" y="458" width="240" height="6" rx="3" fill="#292933"/><rect x="30" y="458" width="56" height="6" rx="3" fill="#64edbf"/>
+    <text x="30" y="481" font-size="10" fill="#9ac0bb" font-weight="500" text-anchor="start">R$ 2.500,00 monthly limit</text>
+    <rect x="16" y="552" width="86" height="35" rx="18" fill="#123031"/>
+    <text x="59" y="573" font-size="10.5" fill="#9ac0bb" font-weight="600" text-anchor="middle">Focus</text>
+    <rect x="107" y="552" width="86" height="35" rx="18" fill="#123031"/>
+    <text x="150" y="573" font-size="10.5" fill="#9ac0bb" font-weight="600" text-anchor="middle">Today</text>
+    <rect x="198" y="552" width="86" height="35" rx="18" fill="#64edbf"/>
+    <text x="241" y="573" font-size="10.5" fill="#081d1f" font-weight="600" text-anchor="middle">Wallet</text>
+    <rect x="111" y="611" width="78" height="3" rx="1.5" fill="#e8fff6" opacity="0.65"/>
+  </g>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif" role="img" width="300" height="457" viewBox="0 58 300 457" aria-labelledby="title">
+  <title id="title">Wallet · May, R$ 1.590,00</title>
+  <defs><clipPath id="panel"><rect y="58" width="300" height="457" rx="20"/></clipPath></defs>
+  <g clip-path="url(#panel)">
+    <rect x="0" y="0" width="300" height="622" rx="32" fill="#081d1f"/>
+    <text x="17" y="88" font-size="10" fill="#64edbf" font-weight="700" text-anchor="start">MONTHLY SPENDING</text>
+    <text x="16" y="128" font-size="30" fill="#e8fff6" font-weight="700" text-anchor="start">R$ 1.590,00</text>
+    <rect x="16" y="146" width="268" height="36" rx="18" fill="#64edbf"/>
+    <text x="150" y="168" font-size="12" fill="#081d1f" font-weight="700" text-anchor="middle">‹   May   ›</text>
+    <rect x="16" y="193" width="268" height="188" rx="16" fill="#123031"/>
+    <text x="30" y="218" font-size="14" fill="#e8fff6" font-weight="600" text-anchor="start">By category</text>
+    <text x="30" y="241" font-size="11" fill="#e8fff6" font-weight="600" text-anchor="start">Home</text>
+    <text x="270" y="241" font-size="11" fill="#9ac0bb" font-weight="500" text-anchor="end">R$ 1.050,00</text>
+    <rect x="30" y="252" width="240" height="6" rx="3" fill="#292933"/><rect x="30" y="252" width="210" height="6" rx="3" fill="#64edbf"/>
+    <text x="30" y="290" font-size="11" fill="#e8fff6" font-weight="600" text-anchor="start">Food</text>
+    <text x="270" y="290" font-size="11" fill="#9ac0bb" font-weight="500" text-anchor="end">R$ 420,00</text>
+    <rect x="30" y="301" width="240" height="6" rx="3" fill="#292933"/><rect x="30" y="301" width="84" height="6" rx="3" fill="#ffc071"/>
+    <text x="30" y="339" font-size="11" fill="#e8fff6" font-weight="600" text-anchor="start">Travel</text>
+    <text x="270" y="339" font-size="11" fill="#9ac0bb" font-weight="500" text-anchor="end">R$ 120,00</text>
+    <rect x="30" y="350" width="240" height="6" rx="3" fill="#292933"/><rect x="30" y="350" width="24" height="6" rx="3" fill="#93b2ff"/>
+    <rect x="16" y="393" width="268" height="104" rx="16" fill="#123031"/>
+    <text x="30" y="416" font-size="11" fill="#9ac0bb" font-weight="500" text-anchor="start">Left to spend</text>
+    <text x="30" y="445" font-size="20" fill="#64edbf" font-weight="700" text-anchor="start">R$ 910,00</text>
+    <rect x="30" y="458" width="240" height="6" rx="3" fill="#292933"/><rect x="30" y="458" width="87" height="6" rx="3" fill="#64edbf"/>
+    <text x="30" y="481" font-size="10" fill="#9ac0bb" font-weight="500" text-anchor="start">R$ 2.500,00 monthly limit</text>
+  </g>
+</svg>

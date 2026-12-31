@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="Roboto, Arial, sans-serif" role="img" width="300" height="416" viewBox="0 52 300 416" aria-labelledby="title">
+  <title id="title">Focus · Thursday, 118 minutes</title>
+  <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+  <stop stop-color="#ba9dff" stop-opacity=".52"/><stop offset="1" stop-color="#ba9dff" stop-opacity=".03"/>
+</linearGradient><clipPath id="panel"><rect y="52" width="300" height="416" rx="20"/></clipPath></defs>
+  <g clip-path="url(#panel)">
+    <rect x="0" y="0" width="300" height="622" rx="32" fill="#141124"/>
+    <text x="17" y="88" font-size="10" fill="#ba9dff" font-weight="700" text-anchor="start">DEEP WORK   /   Thu</text>
+    <text x="16" y="136" font-size="39" fill="#f9f6ff" font-weight="700" text-anchor="start">118 min</text>
+    <rect x="16" y="157" width="268" height="201" rx="16" fill="#241f3a"/>
+    <text x="30" y="182" font-size="13" fill="#f9f6ff" font-weight="600" text-anchor="start">Daily focus</text>
+    <path d="M30 204H270M30 307H270M150 197V307" fill="none" stroke="#b8afd2" opacity=".45"/>
+    <path fill="url(#area)" d="M46 307L46,279 81,237 115,257 150,212 184,243 219,229 254,203V307Z"/>
+    <polyline points="46,279 81,237 115,257 150,212 184,243 219,229 254,203" fill="none" stroke="#ba9dff" stroke-width="2.1" stroke-linejoin="round"/>
+    <circle cx="46" cy="279" r="2.8" fill="#ba9dff"/>
+    <circle cx="46" cy="279" r="1.4" fill="#241f3a"/>
+    <text x="46" y="335" font-size="9.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Mon</text>
+    <circle cx="81" cy="237" r="2.8" fill="#ba9dff"/>
+    <circle cx="81" cy="237" r="1.4" fill="#241f3a"/>
+    <text x="81" y="335" font-size="9.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Tue</text>
+    <circle cx="115" cy="257" r="2.8" fill="#ba9dff"/>
+    <circle cx="115" cy="257" r="1.4" fill="#241f3a"/>
+    <text x="115" y="335" font-size="9.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Wed</text>
+    <circle cx="150" cy="212" r="8" fill="#ba9dff" opacity=".35"/>
+    <rect x="133" y="318" width="34" height="26" rx="7" fill="#ba9dff" opacity="0.24"/>
+    <circle cx="150" cy="212" r="4.6" fill="#ba9dff"/>
+    <circle cx="150" cy="212" r="1.4" fill="#241f3a"/>
+    <text x="150" y="335" font-size="9.5" fill="#ba9dff" font-weight="600" text-anchor="middle">Thu</text>
+    <circle cx="184" cy="243" r="2.8" fill="#ba9dff"/>
+    <circle cx="184" cy="243" r="1.4" fill="#241f3a"/>
+    <text x="184" y="335" font-size="9.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Fri</text>
+    <circle cx="219" cy="229" r="2.8" fill="#ba9dff"/>
+    <circle cx="219" cy="229" r="1.4" fill="#241f3a"/>
+    <text x="219" y="335" font-size="9.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Sat</text>
+    <circle cx="254" cy="203" r="2.8" fill="#ba9dff"/>
+    <circle cx="254" cy="203" r="1.4" fill="#241f3a"/>
+    <text x="254" y="335" font-size="9.5" fill="#b8afd2" font-weight="600" text-anchor="middle">Sun</text>
+    <rect x="16" y="370" width="268" height="84" rx="16" fill="#241f3a"/>
+    <text x="30" y="401" font-size="20" fill="#f9f6ff" font-weight="700" text-anchor="start">10 h 06 min</text>
+    <text x="30" y="424" font-size="11" fill="#b8afd2" font-weight="500" text-anchor="start">This week  /  12 h goal</text>
+    <rect x="30" y="435" width="240" height="6" rx="3" fill="#292933"/><rect x="30" y="435" width="202" height="6" rx="3" fill="#ba9dff"/>
+  </g>
+</svg>

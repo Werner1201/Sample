@@ -47,7 +47,7 @@ jobs:
           import os, pathlib, re, subprocess
           for name in subprocess.check_output(["git", "ls-files"], text=True).splitlines():
               path = pathlib.Path(name)
-              assert name in {"example/forms/sample.txt", "platform/android/sample_editor.h", "example/persistent/sample.txt", "LICENSE", ".gitattributes", ".gitignore", "assets/sample.svg", "assets/counter.svg"} or path.suffix in {".blood", ".xml", ".md", ".yml"}, name
+              assert name in {"example/forms/sample.txt", "platform/android/sample_editor.h", "example/persistent/sample.txt", "LICENSE", ".gitattributes", ".gitignore", "assets/sample.svg", "assets/counter.svg", "assets/showcase.svg", "assets/focus.svg", "assets/today.svg", "assets/wallet.svg"} or path.suffix in {".blood", ".xml", ".md", ".yml"}, name
               assert "\0" not in path.read_text(encoding="utf8"), name
           for name in ["package.blood", "android/package.blood", "cli/package.blood", "storage/package.blood", "charts/package.blood"]:
               if os.environ["GITHUB_REF_TYPE"] == "tag":

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/sample.svg" width="148" height="148" alt="A circular blood sample on a smartphone-shaped microscope slide">
+  <img src="assets/sample.svg" width="88" height="88" alt="A circular blood sample on a smartphone-shaped microscope slide">
 </p>
 <h1 align="center">Sample</h1>
 
@@ -7,11 +7,103 @@
 
 **English** · [Português do Brasil](README.pt-BR.md) · [API](API.md) · [Roadmap](#roadmap) · [Build status](https://github.com/Werner1201/Sample/actions/workflows/android.yml)
 
-Build local-first Android apps in [Blood](https://github.com/anomalyco/blood). Sample is for tools that should keep working in airplane mode, from a field notebook to a personal ledger. The example starts without an account, a server or an internet permission.
+Build Android apps in [Blood](https://github.com/anomalyco/blood) that work in airplane mode. Sample uses `NativeActivity` and Vulkan to draw the interface on ARM64, without a WebView, HTML, JavaScript or DEX.
 
-A tap travels from Android’s `NativeActivity` to a Blood message. Your update function returns the next state, and [ui.android](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/ui/android) draws the screen with Vulkan. The APK contains native ARM64 code. It ships without a WebView, HTML, JavaScript or DEX.
+<p align="center">
+  <img src="assets/showcase.svg" width="100%" alt="Three screens from one app. Purple Focus, orange Today and teal Wallet.">
+</p>
 
-> **Experimental · v0.6.0** — Try `sample new dashboard --charts` to create an interactive dashboard. This version adds route history and fixed-height virtual lists.
+**Experimental · v0.6.0** · [Install](#create-build-and-run-from-the-terminal) · [Full example](example/showcase/main.blood) · [Roadmap](#roadmap)
+
+## Explore the showcase
+
+The bottom tabs switch screens and [color palettes](example/showcase/main.blood#L19). The SVGs recreate states tested on the emulator. Each Blood excerpt below shows how an interaction changes the screen.
+
+<table>
+<tr>
+<td width="67%" valign="middle">
+
+**Focus · Inspect a week**
+
+Drag from Sunday to Thursday. The marker follows your finger and the readout changes from 128 to 118 minutes.
+
+```blood
+let minutes: [i64; 7] = [
+    35, 87, 62, 118, 80, 96, 128
+]
+line_chart(
+    mut v, "focus", width, minutes, day,
+    t.accent, t.muted, |i| Msg.Day(i)
+)
+```
+
+[View full function](example/showcase/main.blood#L58)
+
+</td>
+<td width="33%" align="center" valign="middle">
+  <img src="assets/focus.svg" width="214" alt="Purple line chart with Thursday selected and 118 minutes of focus">
+</td>
+</tr>
+<tr>
+<td width="67%" valign="middle">
+
+**Today · Check off a task**
+
+Tap the third task. The orange ring moves from half to three quarters and the count updates to 3 of 4.
+
+```blood
+let done = completed(mask)
+donut_chart(
+    mut v, "tasks", 108.0,
+    [done, 4u64 - done],
+    [t.accent, rgb(238, 224, 202)]
+)
+```
+
+[View full function](example/showcase/main.blood#L92)
+
+</td>
+<td width="33%" align="center" valign="middle">
+  <img src="assets/today.svg" width="214" alt="Warm white checklist with three completed tasks and an orange progress ring">
+</td>
+</tr>
+<tr>
+<td width="67%" valign="middle">
+
+**Wallet · Compare spending**
+
+Tap June to switch to May. The bars keep a common scale and the remaining budget rises from R$ 580,00 to R$ 910,00.
+
+```blood
+let colors: [ui.Color; 3] = [
+    t.accent,
+    rgb(255, 192, 113),
+    rgb(147, 178, 255)
+]
+for i in 0u64..3u64 {
+    bar_chart(mut v, "spend-$i", width,
+        values[i], 120000, colors[i])
+}
+```
+
+[View full function](example/showcase/main.blood#L127)
+
+</td>
+<td width="33%" align="center" valign="middle">
+  <img src="assets/wallet.svg" width="214" alt="Teal May budget with colored bars for home, food and travel">
+</td>
+</tr>
+</table>
+
+### Run the showcase
+
+The [showcase](example/showcase/main.blood) is on `main` and works with the v0.6.0 CLI. After [installing the CLI](#create-build-and-run-from-the-terminal), run this in a fresh Windows Command Prompt directory. The download replaces the starter counter in `studio`.
+
+```bat
+sample new studio && cd studio && ^
+  curl.exe -fL https://raw.githubusercontent.com/Werner1201/Sample/main/example/showcase/main.blood ^
+  -o main.blood && sample run
+```
 
 ## A screen in Blood
 
@@ -144,12 +236,15 @@ This imports the pure `sample` package for state snapshots, scaling and chart la
 
 ## Roadmap
 
-| Priority | Work | How we will evaluate it |
+| Stage | Goal | How to verify |
 | --- | --- | --- |
-| 1 · Local data | Evaluate transactional storage for larger datasets and move writes off the UI thread. | Measure write latency, recovery from interruption and migrations against representative test data. |
-| 2 · Forms and navigation | Evaluate inline text editing, draft recovery and variable-height rows. | Test draft recovery and touch response with thousands of rows. |
-| 3 · Accessibility | Explore the upstream accessibility bridge and Android platform alternatives. | Check screen-reader labels, focus order, large text and reduced motion on a physical device. |
-| 4 · Performance | Aim for the responsiveness of a native Blood program. Compare equivalent workloads on the same device. | Publish cold-start time, frame times, peak memory and APK size with reproducible tests. No performance parity has been measured yet. |
-| 5 · Portability | Evaluate a non-Vulkan fallback, Linux builds and more Android ABIs. | Track which device and toolchain combinations pass rendering and touch tests. |
+| Available · v0.6.0 | CLI, ARM64 apps, local JSON storage, backups and Android keyboard forms | Create an app, save a record and restore it after a restart |
+| Available · v0.6.0 | Charts, navigation history and fixed-height virtual lists | Select points, open details and return to the previous position |
+| Next | Reusable themes, inline editing and draft recovery | Change palettes and recreate the screen during an edit |
+| Next | Transactional storage and writes off the UI thread | Measure latency and test recovery after interruption |
+| Later | Variable-height rows, accessibility and physical device benchmarks | Test large fonts, screen readers and frame times on long lists |
+| Exploring | Alternatives to Vulkan, Linux and macOS builds, additional ABIs | Publish a matrix of verified devices and toolchains |
+
+Planned items have no target dates. Comparative performance benchmarks are still pending.
 
 Sample is independent of Anomaly. [MIT license](LICENSE) · [Blood license](https://github.com/anomalyco/blood/blob/v0.0.26/LICENSE)
